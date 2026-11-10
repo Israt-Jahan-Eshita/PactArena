@@ -38,3 +38,4 @@ npm run dev
 
 ## 📄 License
 MIT License. Developed for JusticeSphere AI Hackathon 2026.
+
