@@ -236,3 +236,4 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
     </div>
   );
 }
+

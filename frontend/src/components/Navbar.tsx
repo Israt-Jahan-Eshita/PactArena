@@ -104,3 +104,4 @@ export default function Navbar({ onOpenComplianceModal, onOpenMcpDrawer }: Navba
     </nav>
   );
 }
+

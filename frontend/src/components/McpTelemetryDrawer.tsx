@@ -236,3 +236,4 @@ export default function McpTelemetryDrawer({ isOpen, onClose, contractId }: Draw
     </div>
   );
 }
+
