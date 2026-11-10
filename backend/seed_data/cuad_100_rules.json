@@ -1,0 +1,1052 @@
+[
+  {
+    "rule_code": "CUAD-DOC-001",
+    "cuad_category": "Document Name",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Document Name Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral document name provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual document name clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-DOC-002",
+    "cuad_category": "Document Name",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Document Name Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral document name provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual document name clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-DOC-003",
+    "cuad_category": "Document Name",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Document Name Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral document name provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual document name clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-PTY-004",
+    "cuad_category": "Parties",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Parties Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral parties provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual parties clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-PTY-005",
+    "cuad_category": "Parties",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Parties Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral parties provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual parties clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-PTY-006",
+    "cuad_category": "Parties",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Parties Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral parties provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual parties clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-DAT-007",
+    "cuad_category": "Agreement Date",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Agreement Date Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral agreement date provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual agreement date clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-DAT-008",
+    "cuad_category": "Agreement Date",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Agreement Date Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral agreement date provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual agreement date clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-DAT-009",
+    "cuad_category": "Agreement Date",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Agreement Date Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral agreement date provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual agreement date clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-EFF-010",
+    "cuad_category": "Effective Date",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Effective Date Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral effective date provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual effective date clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-EFF-011",
+    "cuad_category": "Effective Date",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Effective Date Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral effective date provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual effective date clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-EFF-012",
+    "cuad_category": "Effective Date",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Effective Date Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral effective date provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual effective date clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-EXP-013",
+    "cuad_category": "Expiration Date",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Expiration Date Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral expiration date provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual expiration date clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-EXP-014",
+    "cuad_category": "Expiration Date",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Expiration Date Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral expiration date provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual expiration date clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-EXP-015",
+    "cuad_category": "Expiration Date",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Expiration Date Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral expiration date provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual expiration date clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-RNW-016",
+    "cuad_category": "Renewal Term",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Renewal Term Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral renewal term provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual renewal term clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-RNW-017",
+    "cuad_category": "Renewal Term",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Renewal Term Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral renewal term provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual renewal term clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-RNW-018",
+    "cuad_category": "Renewal Term",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Renewal Term Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral renewal term provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual renewal term clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NOT-019",
+    "cuad_category": "Notice Period To Terminate Renewal",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Notice Period To Terminate Renewal Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral notice period to terminate renewal provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual notice period to terminate renewal clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NOT-020",
+    "cuad_category": "Notice Period To Terminate Renewal",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Notice Period To Terminate Renewal Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral notice period to terminate renewal provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual notice period to terminate renewal clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NOT-021",
+    "cuad_category": "Notice Period To Terminate Renewal",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Notice Period To Terminate Renewal Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral notice period to terminate renewal provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual notice period to terminate renewal clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-GOV-022",
+    "cuad_category": "Governing Law",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Governing Law Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral governing law provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual governing law clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-GOV-023",
+    "cuad_category": "Governing Law",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Governing Law Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral governing law provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual governing law clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-GOV-024",
+    "cuad_category": "Governing Law",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Governing Law Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral governing law provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual governing law clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-MFN-025",
+    "cuad_category": "Most Favored Nation",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Most Favored Nation Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral most favored nation provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual most favored nation clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-MFN-026",
+    "cuad_category": "Most Favored Nation",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Most Favored Nation Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral most favored nation provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual most favored nation clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-MFN-027",
+    "cuad_category": "Most Favored Nation",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Most Favored Nation Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral most favored nation provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual most favored nation clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NCP-028",
+    "cuad_category": "Non-Compete",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Non-Compete Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral non-compete provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual non-compete clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NCP-029",
+    "cuad_category": "Non-Compete",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Non-Compete Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral non-compete provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual non-compete clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NCP-030",
+    "cuad_category": "Non-Compete",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Non-Compete Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral non-compete provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual non-compete clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-EXC-031",
+    "cuad_category": "Exclusivity",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Exclusivity Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral exclusivity provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual exclusivity clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-EXC-032",
+    "cuad_category": "Exclusivity",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Exclusivity Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral exclusivity provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual exclusivity clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-EXC-033",
+    "cuad_category": "Exclusivity",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Exclusivity Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral exclusivity provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual exclusivity clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NSC-034",
+    "cuad_category": "No-Solicit Of Customers",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict No-Solicit Of Customers Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral no-solicit of customers provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual no-solicit of customers clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NSC-035",
+    "cuad_category": "No-Solicit Of Customers",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict No-Solicit Of Customers Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral no-solicit of customers provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual no-solicit of customers clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NSC-036",
+    "cuad_category": "No-Solicit Of Customers",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict No-Solicit Of Customers Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral no-solicit of customers provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual no-solicit of customers clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NSE-037",
+    "cuad_category": "No-Solicit Of Employees",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict No-Solicit Of Employees Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral no-solicit of employees provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual no-solicit of employees clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NSE-038",
+    "cuad_category": "No-Solicit Of Employees",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict No-Solicit Of Employees Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral no-solicit of employees provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual no-solicit of employees clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NSE-039",
+    "cuad_category": "No-Solicit Of Employees",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict No-Solicit Of Employees Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral no-solicit of employees provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual no-solicit of employees clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NDP-040",
+    "cuad_category": "Non-Disparagement",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Non-Disparagement Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral non-disparagement provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual non-disparagement clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NDP-041",
+    "cuad_category": "Non-Disparagement",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Non-Disparagement Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral non-disparagement provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual non-disparagement clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NDP-042",
+    "cuad_category": "Non-Disparagement",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Non-Disparagement Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral non-disparagement provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual non-disparagement clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-TRM-043",
+    "cuad_category": "Termination For Convenience",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Termination For Convenience Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral termination for convenience provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual termination for convenience clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-TRM-044",
+    "cuad_category": "Termination For Convenience",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Termination For Convenience Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral termination for convenience provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual termination for convenience clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-TRM-045",
+    "cuad_category": "Termination For Convenience",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Termination For Convenience Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral termination for convenience provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual termination for convenience clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ROF-046",
+    "cuad_category": "RoFR/RoFO/RoFN",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict RoFR/RoFO/RoFN Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral rofr/rofo/rofn provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual rofr/rofo/rofn clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ROF-047",
+    "cuad_category": "RoFR/RoFO/RoFN",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict RoFR/RoFO/RoFN Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral rofr/rofo/rofn provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual rofr/rofo/rofn clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ROF-048",
+    "cuad_category": "RoFR/RoFO/RoFN",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict RoFR/RoFO/RoFN Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral rofr/rofo/rofn provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual rofr/rofo/rofn clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-COC-049",
+    "cuad_category": "Change Of Control",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Change Of Control Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral change of control provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual change of control clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-COC-050",
+    "cuad_category": "Change Of Control",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Change Of Control Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral change of control provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual change of control clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-COC-051",
+    "cuad_category": "Change Of Control",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Change Of Control Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral change of control provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual change of control clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ASN-052",
+    "cuad_category": "Anti-Assignment",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Anti-Assignment Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral anti-assignment provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual anti-assignment clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ASN-053",
+    "cuad_category": "Anti-Assignment",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Anti-Assignment Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral anti-assignment provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual anti-assignment clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ASN-054",
+    "cuad_category": "Anti-Assignment",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Anti-Assignment Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral anti-assignment provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual anti-assignment clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-REV-055",
+    "cuad_category": "Revenue / Profit Sharing",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Revenue / Profit Sharing Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral revenue / profit sharing provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual revenue / profit sharing clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-REV-056",
+    "cuad_category": "Revenue / Profit Sharing",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Revenue / Profit Sharing Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral revenue / profit sharing provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual revenue / profit sharing clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-REV-057",
+    "cuad_category": "Revenue / Profit Sharing",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Revenue / Profit Sharing Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral revenue / profit sharing provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual revenue / profit sharing clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-PRC-058",
+    "cuad_category": "Price Restrictions",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Price Restrictions Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral price restrictions provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual price restrictions clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-PRC-059",
+    "cuad_category": "Price Restrictions",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Price Restrictions Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral price restrictions provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual price restrictions clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-PRC-060",
+    "cuad_category": "Price Restrictions",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Price Restrictions Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral price restrictions provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual price restrictions clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-MIN-061",
+    "cuad_category": "Minimum Commitment",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Minimum Commitment Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral minimum commitment provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual minimum commitment clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-MIN-062",
+    "cuad_category": "Minimum Commitment",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Minimum Commitment Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral minimum commitment provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual minimum commitment clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-MIN-063",
+    "cuad_category": "Minimum Commitment",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Minimum Commitment Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral minimum commitment provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual minimum commitment clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-VOL-064",
+    "cuad_category": "Volume Restriction",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Volume Restriction Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral volume restriction provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual volume restriction clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-VOL-065",
+    "cuad_category": "Volume Restriction",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Volume Restriction Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral volume restriction provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual volume restriction clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-VOL-066",
+    "cuad_category": "Volume Restriction",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Volume Restriction Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral volume restriction provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual volume restriction clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-IPO-067",
+    "cuad_category": "IP Ownership Assignment",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict IP Ownership Assignment Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral ip ownership assignment provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual ip ownership assignment clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-IPO-068",
+    "cuad_category": "IP Ownership Assignment",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict IP Ownership Assignment Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral ip ownership assignment provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual ip ownership assignment clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-IPO-069",
+    "cuad_category": "IP Ownership Assignment",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict IP Ownership Assignment Risk Pattern #3 (SAAS VENDOR)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral ip ownership assignment provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual ip ownership assignment clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-JOP-070",
+    "cuad_category": "Jointly Owned Property",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Jointly Owned Property Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral jointly owned property provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual jointly owned property clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-JOP-071",
+    "cuad_category": "Jointly Owned Property",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Jointly Owned Property Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral jointly owned property provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual jointly owned property clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-LIC-072",
+    "cuad_category": "License Grant",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict License Grant Risk Pattern #1 (SAAS VENDOR)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral license grant provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual license grant clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-LIC-073",
+    "cuad_category": "License Grant",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict License Grant Risk Pattern #2 (IT EXPORTER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral license grant provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual license grant clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NTL-074",
+    "cuad_category": "Non-Transferable License",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Non-Transferable License Risk Pattern #1 (NRB CROSS BORDER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral non-transferable license provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual non-transferable license clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-NTL-075",
+    "cuad_category": "Non-Transferable License",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Non-Transferable License Risk Pattern #2 (SAAS VENDOR)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral non-transferable license provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual non-transferable license clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ALL-076",
+    "cuad_category": "Affiliate License-Licensor",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Affiliate License-Licensor Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral affiliate license-licensor provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual affiliate license-licensor clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ALL-077",
+    "cuad_category": "Affiliate License-Licensor",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Affiliate License-Licensor Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral affiliate license-licensor provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual affiliate license-licensor clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ALE-078",
+    "cuad_category": "Affiliate License-Licensee",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Affiliate License-Licensee Risk Pattern #1 (SAAS VENDOR)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral affiliate license-licensee provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual affiliate license-licensee clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ALE-079",
+    "cuad_category": "Affiliate License-Licensee",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Affiliate License-Licensee Risk Pattern #2 (IT EXPORTER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral affiliate license-licensee provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual affiliate license-licensee clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ULC-080",
+    "cuad_category": "Unlimited/All-You-Can-Eat License",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Unlimited/All-You-Can-Eat License Risk Pattern #1 (NRB CROSS BORDER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral unlimited/all-you-can-eat license provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual unlimited/all-you-can-eat license clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ULC-081",
+    "cuad_category": "Unlimited/All-You-Can-Eat License",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Unlimited/All-You-Can-Eat License Risk Pattern #2 (SAAS VENDOR)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral unlimited/all-you-can-eat license provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual unlimited/all-you-can-eat license clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-IPL-082",
+    "cuad_category": "Irrevocable Or Perpetual License",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Irrevocable Or Perpetual License Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral irrevocable or perpetual license provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual irrevocable or perpetual license clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-IPL-083",
+    "cuad_category": "Irrevocable Or Perpetual License",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Irrevocable Or Perpetual License Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral irrevocable or perpetual license provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual irrevocable or perpetual license clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ESC-084",
+    "cuad_category": "Source Code Escrow",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Source Code Escrow Risk Pattern #1 (SAAS VENDOR)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral source code escrow provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual source code escrow clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-ESC-085",
+    "cuad_category": "Source Code Escrow",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Source Code Escrow Risk Pattern #2 (IT EXPORTER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral source code escrow provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual source code escrow clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-PTS-086",
+    "cuad_category": "Post-Termination Services",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Post-Termination Services Risk Pattern #1 (NRB CROSS BORDER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral post-termination services provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual post-termination services clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-PTS-087",
+    "cuad_category": "Post-Termination Services",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Post-Termination Services Risk Pattern #2 (SAAS VENDOR)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral post-termination services provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual post-termination services clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-AUD-088",
+    "cuad_category": "Audit Rights",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Audit Rights Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral audit rights provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual audit rights clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-AUD-089",
+    "cuad_category": "Audit Rights",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Audit Rights Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral audit rights provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual audit rights clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-UCL-090",
+    "cuad_category": "Uncapped Liability",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Uncapped Liability Risk Pattern #1 (SAAS VENDOR)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral uncapped liability provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual uncapped liability clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-UCL-091",
+    "cuad_category": "Uncapped Liability",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Uncapped Liability Risk Pattern #2 (IT EXPORTER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral uncapped liability provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual uncapped liability clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-COL-092",
+    "cuad_category": "Cap On Liability",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Cap On Liability Risk Pattern #1 (NRB CROSS BORDER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral cap on liability provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual cap on liability clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-COL-093",
+    "cuad_category": "Cap On Liability",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Cap On Liability Risk Pattern #2 (SAAS VENDOR)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral cap on liability provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual cap on liability clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-LQD-094",
+    "cuad_category": "Liquidated Damages",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Liquidated Damages Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral liquidated damages provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual liquidated damages clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-LQD-095",
+    "cuad_category": "Liquidated Damages",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Liquidated Damages Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral liquidated damages provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual liquidated damages clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-WAR-096",
+    "cuad_category": "Warranty Duration",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Warranty Duration Risk Pattern #1 (SAAS VENDOR)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral warranty duration provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual warranty duration clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-WAR-097",
+    "cuad_category": "Warranty Duration",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Warranty Duration Risk Pattern #2 (IT EXPORTER)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral warranty duration provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual warranty duration clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-INS-098",
+    "cuad_category": "Insurance",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Insurance Risk Pattern #1 (NRB CROSS BORDER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral insurance provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual insurance clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-INS-099",
+    "cuad_category": "Insurance",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Insurance Risk Pattern #2 (SAAS VENDOR)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral insurance provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual insurance clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-CNS-100",
+    "cuad_category": "Covenant Not To Sue",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Covenant Not To Sue Risk Pattern #1 (IT EXPORTER)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral covenant not to sue provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual covenant not to sue clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-CNS-101",
+    "cuad_category": "Covenant Not To Sue",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Covenant Not To Sue Risk Pattern #2 (NRB CROSS BORDER)",
+    "risk_weight": 7,
+    "detection_pattern": "Unbalanced or unilateral covenant not to sue provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual covenant not to sue clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-TPB-102",
+    "cuad_category": "Third Party Beneficiary",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Third Party Beneficiary Risk Pattern #1 (SAAS VENDOR)",
+    "risk_weight": 8,
+    "detection_pattern": "Unbalanced or unilateral third party beneficiary provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual third party beneficiary clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-TPB-103",
+    "cuad_category": "Third Party Beneficiary",
+    "playbook_type": "IT_EXPORTER",
+    "rule_title": "Strict Third Party Beneficiary Risk Pattern #2 (IT EXPORTER)",
+    "risk_weight": 9,
+    "detection_pattern": "Unbalanced or unilateral third party beneficiary provisions causing operational or financial exposure under IT_EXPORTER deals.",
+    "gold_standard_clause": "Standard mutual third party beneficiary clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-IND-104",
+    "cuad_category": "Indemnification",
+    "playbook_type": "NRB_CROSS_BORDER",
+    "rule_title": "Strict Indemnification Risk Pattern #1 (NRB CROSS BORDER)",
+    "risk_weight": 10,
+    "detection_pattern": "Unbalanced or unilateral indemnification provisions causing operational or financial exposure under NRB_CROSS_BORDER deals.",
+    "gold_standard_clause": "Standard mutual indemnification clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  },
+  {
+    "rule_code": "CUAD-IND-105",
+    "cuad_category": "Indemnification",
+    "playbook_type": "SAAS_VENDOR",
+    "rule_title": "Strict Indemnification Risk Pattern #2 (SAAS VENDOR)",
+    "risk_weight": 6,
+    "detection_pattern": "Unbalanced or unilateral indemnification provisions causing operational or financial exposure under SAAS_VENDOR deals.",
+    "gold_standard_clause": "Standard mutual indemnification clause with bilateral protections, clear cure periods, and reasonable liability limits.",
+    "is_active": true
+  }
+]

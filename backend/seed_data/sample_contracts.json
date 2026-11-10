@@ -1,0 +1,211 @@
+[
+  {
+    "id": "demo-us-saas-msa",
+    "title": "US Enterprise Master Services Agreement (SaaS)",
+    "counterparty_name": "Apex Global Solutions LLC (Delaware, USA)",
+    "jurisdiction": "State of Delaware, United States",
+    "playbook_used": "SAAS_VENDOR",
+    "overall_risk_score": 88.5,
+    "status": "ANALYZED",
+    "extracted_parameters_json": "{\"V\": 150000, \"r\": 0.05, \"t_grace\": 0, \"L_cap\": 0, \"W_unpaid\": 45000, \"P_sla\": 12000}",
+    "raw_text": "MASTER SERVICES AGREEMENT\n\nThis Master Services Agreement (\"Agreement\") is entered into by and between Apex Global Solutions LLC (\"Client\") and TechCore Solutions (\"Vendor\").\n\n1. SCOPE AND DELIVERABLES\nVendor shall deliver the Enterprise Cloud Core modules as defined in Statement of Work #1.\n\n2. TESTING AND ACCEPTANCE CRITERIA\n2.1 Formal User Acceptance Testing (UAT) shall commence upon delivery of build artifacts.\n2.2 Client reserves sole discretion to reject deliverables for any non-conformance without time limit.\n\n3. PAYMENT MILESTONES & DISBURSEMENT\n3.1 Milestone payments ($150,000 total) are conditioned strictly upon final written UAT sign-off from Client VP of Engineering.\n3.2 No interim or partial progress disbursements shall be made prior to unconditional UAT sign-off.\n\n4. UNLIMITED CLIENT REVISION CYCLES\nAnnex B.4: Client may request unlimited revisions and structural changes during the UAT phase without triggering additional change orders or adjusting delivery milestones.\n\n5. DELAY LIQUIDATED DAMAGES\n14.2 Delay Penalties: If delivery milestones are not completed by scheduled target dates, Vendor shall incur an automatic penalty of 5% of total contract value ($7,500) per week of delay, deducted from payable balance.\n\n6. LIMITATION OF LIABILITY & INDEMNITY\nVendor liability for breach, delays, or consequential business interruption is uncapped. Client aggregate liability shall not exceed $100.",
+    "clauses": [
+      {
+        "clause_number": "3.1",
+        "page_number": 2,
+        "cuad_category": "Revenue / Profit Sharing",
+        "original_text": "Milestone payments ($150,000 total) are conditioned strictly upon final written UAT sign-off from Client VP of Engineering. No interim or partial progress disbursements shall be made prior to unconditional UAT sign-off.",
+        "risk_level": "CRITICAL",
+        "risk_score": 92.0,
+        "agent_debate_json": "{\"opposing_counsel\": \"Client requires quality assurance before capital disbursement.\", \"user_defender\": \"Ties 100% of cash-flow to subjective sign-off, violating CUAD-REV rules.\", \"arbiter_summary\": \"Impose a 10-day deemed acceptance period with objective SOW criteria.\"}",
+        "redline_options_json": "{\"aggressive\": {\"text\": \"Milestone payments shall be disbursed within 5 business days of delivery regardless of UAT review.\", \"acceptance_prob\": 45.0}, \"balanced\": {\"text\": \"Milestone payments shall be disbursed upon written acceptance or within ten (10) business days of delivery if no material defect notice is submitted.\", \"acceptance_prob\": 88.0}, \"fallback\": {\"text\": \"Payment conditioned on UAT sign-off, which shall not be unreasonably withheld beyond fifteen (15) business days.\", \"acceptance_prob\": 94.0}}",
+        "selected_redline": "BALANCED"
+      },
+      {
+        "clause_number": "Annex B.4",
+        "page_number": 7,
+        "cuad_category": "Termination For Convenience",
+        "original_text": "Client may request unlimited revisions and structural changes during the UAT phase without triggering additional change orders or adjusting delivery milestones.",
+        "risk_level": "CRITICAL",
+        "risk_score": 95.0,
+        "agent_debate_json": "{\"opposing_counsel\": \"Client needs iterative perfection before launch.\", \"user_defender\": \"Creates an infinite scope-creep loop while delay penalties accumulate!\", \"arbiter_summary\": \"Limit UAT to two revision rounds strictly focused on initial SOW specifications.\"}",
+        "redline_options_json": "{\"aggressive\": {\"text\": \"Any scope modification requires an executed Change Order with additional fees at $120/hr.\", \"acceptance_prob\": 58.0}, \"balanced\": {\"text\": \"UAT is limited to two (2) rounds of defect remediation strictly against documented SOW specifications. Enhancements require a separate Change Order.\", \"acceptance_prob\": 91.0}, \"fallback\": {\"text\": \"Client may request up to three revision rounds with milestone dates automatically extended.\", \"acceptance_prob\": 96.0}}",
+        "selected_redline": "BALANCED"
+      },
+      {
+        "clause_number": "14.2",
+        "page_number": 11,
+        "cuad_category": "Liquidated Damages",
+        "original_text": "If delivery milestones are not completed by scheduled target dates, Vendor shall incur an automatic penalty of 5% of total contract value ($7,500) per week of delay, deducted from payable balance.",
+        "risk_level": "CRITICAL",
+        "risk_score": 96.0,
+        "agent_debate_json": "{\"opposing_counsel\": \"Commercial deadlines must have financial teeth.\", \"user_defender\": \"Coupled with Annex B.4, this forms a lethal circular deadlock trap!\", \"arbiter_summary\": \"Cap delay liquidated damages at 5% aggregate with a 10-day cure period.\"}",
+        "redline_options_json": "{\"aggressive\": {\"text\": \"Liquidated damages for delay are struck in their entirety.\", \"acceptance_prob\": 39.0}, \"balanced\": {\"text\": \"If Vendor fails to deliver due solely to gross negligence beyond a ten (10) day grace period, delay liquidated damages of 0.5% per week apply, capped at 5% of the delayed milestone.\", \"acceptance_prob\": 86.0}, \"fallback\": {\"text\": \"Delay penalties capped at 10% of total milestone value with 14-day cure period.\", \"acceptance_prob\": 95.0}}",
+        "selected_redline": "BALANCED"
+      },
+      {
+        "clause_number": "6.1",
+        "page_number": 12,
+        "cuad_category": "Uncapped Liability",
+        "original_text": "Vendor liability for breach, delays, or consequential business interruption is uncapped. Client aggregate liability shall not exceed $100.",
+        "risk_level": "HIGH",
+        "risk_score": 85.0,
+        "agent_debate_json": "{\"opposing_counsel\": \"Enterprise vendor must take full risk for software defects.\", \"user_defender\": \"Asymmetrical liability exposes company to existential bankruptcy.\", \"arbiter_summary\": \"Establish mutual bilateral liability cap equal to fees paid in preceding 12 months.\"}",
+        "redline_options_json": "{\"aggressive\": {\"text\": \"Vendor liability is strictly capped at $5,000 for any and all claims.\", \"acceptance_prob\": 52.0}, \"balanced\": {\"text\": \"Each party aggregate liability arising out of this Agreement shall be mutually capped at total fees paid by Client in preceding 12 months.\", \"acceptance_prob\": 89.0}, \"fallback\": {\"text\": \"Vendor liability capped at 2x contract value, excluding gross negligence.\", \"acceptance_prob\": 93.0}}",
+        "selected_redline": "BALANCED"
+      }
+    ],
+    "edges": [
+      {
+        "source": "3.1",
+        "target": "Annex B.4",
+        "relationship_type": "BLOCKS_PAYMENT",
+        "is_in_cycle": true,
+        "trap_explanation": "Clause 3.1 ties payment to UAT sign-off, which Annex B.4 prevents by permitting infinite revisions."
+      },
+      {
+        "source": "Annex B.4",
+        "target": "14.2",
+        "relationship_type": "TRIGGERS_PENALTY",
+        "is_in_cycle": true,
+        "trap_explanation": "Revision loop in Annex B.4 consumes sprint time, pushing delivery past deadline into 14.2 penalty territory."
+      },
+      {
+        "source": "14.2",
+        "target": "3.1",
+        "relationship_type": "CIRCULAR_DEADLOCK",
+        "is_in_cycle": true,
+        "trap_explanation": "14.2 deducts penalties from 3.1 milestone fee while UAT remains unapproved, driving payout to zero or negative."
+      }
+    ],
+    "obligations": [
+      {
+        "party": "VENDOR",
+        "obligation_title": "Deliver Enterprise Cloud Core Build Artifacts",
+        "due_days_from_start": 30,
+        "recurring_cycle": "ONE_OFF",
+        "penalty_trigger": "5% weekly deduction under Clause 14.2"
+      },
+      {
+        "party": "CLIENT",
+        "obligation_title": "Submit UAT Defects or Written Approval",
+        "due_days_from_start": 45,
+        "recurring_cycle": "ONE_OFF",
+        "penalty_trigger": "Automatic deemed acceptance under proposed redline"
+      },
+      {
+        "party": "CLIENT",
+        "obligation_title": "Disburse Milestone 1 Payment ($150,000)",
+        "due_days_from_start": 60,
+        "recurring_cycle": "ONE_OFF",
+        "penalty_trigger": "1.5% late payment interest per month"
+      }
+    ]
+  },
+  {
+    "id": "demo-nrb-cross-border-jv",
+    "title": "UK-BD NRB Cross-Border JV & Investment Agreement",
+    "counterparty_name": "Bengal Fintech Holdings Ltd (London, UK)",
+    "jurisdiction": "High Court of England and Wales / Dhaka, Bangladesh",
+    "playbook_used": "NRB_CROSS_BORDER",
+    "overall_risk_score": 79.0,
+    "status": "ANALYZED",
+    "extracted_parameters_json": "{\"V\": 250000, \"r\": 0.02, \"t_grace\": 5, \"L_cap\": 250000, \"W_unpaid\": 60000, \"P_sla\": 0}",
+    "raw_text": "CROSS-BORDER JOINT VENTURE AND EQUITY INVESTMENT AGREEMENT\n\nBetween Bengal Fintech Holdings Ltd (UK) and Local Operating Entity (Bangladesh).\n\n1. CAPITAL REPATRIATION & CURRENCY CONVERSION\nAll distributions shall be pegged to historical BDT rates without hedge adjustments.\n\n2. GOVERNING LAW & ARBITRATION\nDisputes must be litigated exclusively in London Commercial Court without recognizing Bangladesh Bank Foreign Exchange regulations.\n\n3. FORCED DILUTION & DRAG-ALONG\nUK Majority shareholders reserve unilateral right to drag-along NRB minority founders at nominal net asset value.",
+    "clauses": [
+      {
+        "clause_number": "1.2",
+        "page_number": 3,
+        "cuad_category": "Price Restrictions",
+        "original_text": "All dividend distributions and capital repatriation shall be pegged to historical BDT conversion rates without currency hedge adjustments.",
+        "risk_level": "HIGH",
+        "risk_score": 82.0,
+        "agent_debate_json": "{\"opposing_counsel\": \"UK entity wants fixed FX rate.\", \"user_defender\": \"Exposes local NRB founder to massive currency devaluation.\", \"arbiter_summary\": \"Peg to official central bank interbank spot rate on wire date.\"}",
+        "redline_options_json": "{\"aggressive\": {\"text\": \"All disbursements in GBP wire directly into offshore account.\", \"acceptance_prob\": 60.0}, \"balanced\": {\"text\": \"All disbursements shall convert using Bangladesh Bank interbank spot selling rate on wire transmission date.\", \"acceptance_prob\": 90.0}, \"fallback\": {\"text\": \"FX corridor bounded within +/- 5% of contract signing rate.\", \"acceptance_prob\": 95.0}}",
+        "selected_redline": "BALANCED"
+      },
+      {
+        "clause_number": "2.1",
+        "page_number": 5,
+        "cuad_category": "Governing Law",
+        "original_text": "Disputes must be litigated exclusively in London Commercial Court without recognizing Bangladesh Bank Foreign Exchange regulations.",
+        "risk_level": "CRITICAL",
+        "risk_score": 88.0,
+        "agent_debate_json": "{\"opposing_counsel\": \"UK investors require English court forum.\", \"user_defender\": \"Violates Bangladesh Bank FERA regulations, rendering fund transfer illegal.\", \"arbiter_summary\": \"Seat arbitration in Singapore (SIAC) recognizing cross-border statutory compliance.\"}",
+        "redline_options_json": "{\"aggressive\": {\"text\": \"Disputes shall be arbitrated solely in Dhaka under Arbitration Act 2001.\", \"acceptance_prob\": 40.0}, \"balanced\": {\"text\": \"Governed by Singapore International Arbitration Centre (SIAC) rules, with mutual compliance for Bangladesh Bank capital repatriation approvals.\", \"acceptance_prob\": 87.0}, \"fallback\": {\"text\": \"LCIA arbitration in London with local statutory carve-out for foreign exchange filings.\", \"acceptance_prob\": 93.0}}",
+        "selected_redline": "BALANCED"
+      }
+    ],
+    "edges": [
+      {
+        "source": "1.2",
+        "target": "2.1",
+        "relationship_type": "OVERRIDES_CAP",
+        "is_in_cycle": false,
+        "trap_explanation": "Foreign court forum prevents enforcement of mandatory central bank foreign exchange permissions."
+      }
+    ],
+    "obligations": [
+      {
+        "party": "VENDOR",
+        "obligation_title": "Transfer Initial Seed Capital ($250,000)",
+        "due_days_from_start": 15,
+        "recurring_cycle": "ONE_OFF",
+        "penalty_trigger": "Statutory FERA compliance review"
+      }
+    ]
+  },
+  {
+    "id": "demo-it-agency-sla",
+    "title": "IT Agency SLA (Mission-Critical Bug Recovery)",
+    "counterparty_name": "Titan Commerce Platform GmbH (Frankfurt, Germany)",
+    "jurisdiction": "Frankfurt am Main, Germany",
+    "playbook_used": "IT_EXPORTER",
+    "overall_risk_score": 84.0,
+    "status": "ANALYZED",
+    "extracted_parameters_json": "{\"V\": 80000, \"r\": 0.03, \"t_grace\": 2, \"L_cap\": 40000, \"W_unpaid\": 20000, \"P_sla\": 16000}",
+    "raw_text": "SERVICE LEVEL AGREEMENT & CONTINUOUS INTEGRATION SUPPORT\n\n1. SEVERITY 1 INCIDENT RESOLUTION\nVendor guarantees full bug resolution and production patch deployment for any Severity 1 ticket within four (4) hours of notification, 24/7/365.\n\n2. SLA FAILURE SERVICE PENALTIES\nFailure to meet the 4-hour MTTR shall incur a direct cash penalty of EUR 2,500 per additional hour of delay.",
+    "clauses": [
+      {
+        "clause_number": "1.1",
+        "page_number": 2,
+        "cuad_category": "Warranty Duration",
+        "original_text": "Vendor guarantees full bug resolution and production patch deployment for any Severity 1 ticket within four (4) hours of notification, 24/7/365.",
+        "risk_level": "CRITICAL",
+        "risk_score": 94.0,
+        "agent_debate_json": "{\"opposing_counsel\": \"Client e-commerce engine requires 4-hour recovery.\", \"user_defender\": \"MCP SLA Telemetry proves team historical P90 resolution time is 9.5 hours! Signing this guarantees instant breach.\", \"arbiter_summary\": \"Differentiate Initial Response (2 hrs), Workaround (8 hrs), and Permanent Patch (24 hrs).\"}",
+        "redline_options_json": "{\"aggressive\": {\"text\": \"Severity 1 bug resolution provided within forty-eight (48) business hours.\", \"acceptance_prob\": 48.0}, \"balanced\": {\"text\": \"Vendor commits to 2-hour Initial Response, 8-hour Temporary Workaround, and 24-hour Permanent Patch deployment for Severity 1 incidents during business hours.\", \"acceptance_prob\": 89.0}, \"fallback\": {\"text\": \"Target resolution within 12 hours with commercially reasonable efforts.\", \"acceptance_prob\": 95.0}}",
+        "selected_redline": "BALANCED"
+      },
+      {
+        "clause_number": "2.2",
+        "page_number": 3,
+        "cuad_category": "Liquidated Damages",
+        "original_text": "Failure to meet the 4-hour MTTR shall incur a direct cash penalty of EUR 2,500 per additional hour of delay.",
+        "risk_level": "HIGH",
+        "risk_score": 89.0,
+        "agent_debate_json": "{\"opposing_counsel\": \"E-commerce downtime costs client EUR 10k/hr.\", \"user_defender\": \"Uncapped cash fines violate CUAD-LQD-007.\", \"arbiter_summary\": \"Cap SLA credits to maximum 30% of monthly retainer fee.\"}",
+        "redline_options_json": "{\"aggressive\": {\"text\": \"No cash penalties shall apply to SLA breaches; service credits only.\", \"acceptance_prob\": 55.0}, \"balanced\": {\"text\": \"SLA breach remedies are strictly limited to service billing credits, capped at maximum 30% of the applicable monthly support retainer.\", \"acceptance_prob\": 88.0}, \"fallback\": {\"text\": \"Cash penalties capped at 10% of monthly retainer.\", \"acceptance_prob\": 94.0}}",
+        "selected_redline": "BALANCED"
+      }
+    ],
+    "edges": [
+      {
+        "source": "1.1",
+        "target": "2.2",
+        "relationship_type": "TRIGGERS_PENALTY",
+        "is_in_cycle": false,
+        "trap_explanation": "Impossible 4-hour MTTR directly triggers EUR 2,500/hour penalty in Clause 2.2 based on historical telemetry."
+      }
+    ],
+    "obligations": [
+      {
+        "party": "VENDOR",
+        "obligation_title": "Severity 1 Bug Initial Response (2 hrs)",
+        "due_days_from_start": 1,
+        "recurring_cycle": "MONTHLY",
+        "penalty_trigger": "SLA Service Credit"
+      }
+    ]
+  }
+]
