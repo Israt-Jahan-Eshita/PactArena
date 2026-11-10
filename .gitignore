@@ -45,6 +45,10 @@ yarn-error.log*
 tmp/
 temp/
 
+# Audit Reports (Internal Reference Only)
+*AUDIT_REPORT.md
+*_AUDIT_*.md
+
 # IDE & OS
 .vscode/
 .idea/
