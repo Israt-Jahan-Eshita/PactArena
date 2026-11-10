@@ -86,3 +86,4 @@ def get_telemetry_profiles(
             } for p in profiles
         ]
     }
+

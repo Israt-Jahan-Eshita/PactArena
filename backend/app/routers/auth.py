@@ -84,3 +84,4 @@ def demo_switch(req: DemoSwitchRequest, db: Session = Depends(get_db)):
         full_name=user.full_name,
         organization_type=user.organization_type
     )
+

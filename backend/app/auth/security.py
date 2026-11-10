@@ -56,3 +56,4 @@ def require_admin_user(current_user: User = Depends(require_current_user)) -> Us
             detail="Super Admin privileges required"
         )
     return current_user
+

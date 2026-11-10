@@ -33,3 +33,4 @@ class UserResponse(BaseModel):
 
 class DemoSwitchRequest(BaseModel):
     target_role: str  # "USER" or "SUPER_ADMIN"
+

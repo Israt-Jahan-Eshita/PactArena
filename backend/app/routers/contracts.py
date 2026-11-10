@@ -121,6 +121,7 @@ def analyze_demo_contract(sample_id: str, db: Session = Depends(get_db)):
     return {"message": "Demo contract loaded successfully", "contract_id": contract.id}
 
 @router.post("/analyze-upload")
+@router.post("/upload")
 async def analyze_upload_contract(
     file: UploadFile = File(...),
     title: Optional[str] = Form(None),
@@ -287,6 +288,13 @@ def simulate_contract_exposure(
         "V": 150000, "r": 0.05/7.0, "t_grace": 0, "L_cap": 0, "W_unpaid": 45000, "P_sla": 12000
     }
 
+    # Human-in-the-Loop Base Parameter Overrides
+    v_val = float(payload.get("contract_value") or payload.get("V") or params.get("V", 150000))
+    r_val = float(payload.get("penalty_rate") or payload.get("r") or params.get("r", 0.05/7.0))
+    grace_days = int(payload.get("grace_days") if payload.get("grace_days") is not None else (payload.get("t_grace") if payload.get("t_grace") is not None else params.get("t_grace", 0)))
+    cap_val = float(payload.get("liability_cap") if payload.get("liability_cap") is not None else (payload.get("L_cap") if payload.get("L_cap") is not None else params.get("L_cap", 0)))
+    wip_val = float(payload.get("unpaid_wip") or payload.get("W_unpaid") or params.get("W_unpaid", v_val * 0.3))
+
     delay_days = int(payload.get("delay_days", 14))
     scope_creep_pct = float(payload.get("scope_creep_pct", 0.15))
     has_sla_breach = bool(payload.get("sla_breach", False))
@@ -294,25 +302,25 @@ def simulate_contract_exposure(
 
     # 1. Deterministic E_worst (local math)
     e_worst_orig = calculate_worst_case_exposure(
-        contract_value=float(params.get("V", 150000)),
-        unpaid_wip=float(params.get("W_unpaid", 45000)),
+        contract_value=v_val,
+        unpaid_wip=wip_val,
         scope_creep_pct=scope_creep_pct,
-        penalty_rate_daily=float(params.get("r", 0.05/7.0)),
+        penalty_rate_daily=r_val,
         delay_days=delay_days,
-        grace_period_days=int(params.get("t_grace", 0)),
-        liability_cap=float(params.get("L_cap", 0)),
+        grace_period_days=grace_days,
+        liability_cap=cap_val,
         sla_penalty=sla_penalty
     )
 
     # 2. Vectorized 500-Run Monte Carlo
     mc_res = run_monte_carlo_simulation(
-        contract_value=float(params.get("V", 150000)),
-        unpaid_wip=float(params.get("W_unpaid", 45000)),
-        penalty_rate_daily=float(params.get("r", 0.05/7.0)),
+        contract_value=v_val,
+        unpaid_wip=wip_val,
+        penalty_rate_daily=r_val,
         delay_days_input=delay_days,
         scope_creep_pct_input=scope_creep_pct,
-        original_liability_cap=float(params.get("L_cap", 0)),
-        grace_period_days=int(params.get("t_grace", 0)),
+        original_liability_cap=cap_val,
+        grace_period_days=grace_days,
         sla_penalty=sla_penalty
     )
 
@@ -405,3 +413,4 @@ def export_contract_markdown(contract_id: str, db: Session = Depends(get_db)):
         media_type="text/markdown",
         headers={"Content-Disposition": f"attachment; filename=pactarena_redlines_{contract_id}.md"}
     )
+

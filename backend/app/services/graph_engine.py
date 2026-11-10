@@ -151,3 +151,4 @@ class ContractGraphEngine:
             "has_circular_deadlock": len(detected_cycles) > 0,
             "domino_chain": domino_chain
         }
+

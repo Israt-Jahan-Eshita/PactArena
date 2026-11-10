@@ -15,3 +15,4 @@ class ClauseGraphEdge(Base):
     trap_explanation = Column(Text, nullable=True)
 
     contract = relationship("Contract", back_populates="graph_edges")
+

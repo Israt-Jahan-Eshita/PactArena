@@ -9,13 +9,17 @@ logger = logging.getLogger(__name__)
 
 # PII Patterns for Anonymization Shield
 EMAIL_REGEX = re.compile(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b')
+BANK_IBAN_REGEX = re.compile(r'\b([A-Z]{2}\d{2}[A-Za-z0-9]{11,30}|\b\d{10,18}\b)\b')
 PHONE_REGEX = re.compile(r'(\+?\d{1,3}[-.\s]?)?(\(?\d{2,4}\)?[-.\s]?)?\d{3,4}[-.\s]?\d{3,4}\b')
-BANK_IBAN_REGEX = re.compile(r'\b([A-Z]{2}\d{2}[A-Z0-9]{11,30}|\d{8,18})\b')
-SSN_TAX_REGEX = re.compile(r'\b\d{3}-\d{2}-\d{4}\b|\b\d{9,12}\b')
+SSN_TAX_REGEX = re.compile(r'\b\d{3}-\d{2}-\d{4}\b|\b\d{9}\b')
 
 def anonymize_pii(text: str) -> str:
-    """Masks emails, phone numbers, and bank/tax account numbers (Ethical AI Compliance Shield)."""
+    """
+    Masks emails, IBAN/bank account numbers, phone numbers, and tax account numbers.
+    IBAN is matched first to prevent long numeric bank strings being captured as phone numbers.
+    """
     text = EMAIL_REGEX.sub('[REDACTED_EMAIL]', text)
+    text = BANK_IBAN_REGEX.sub('[REDACTED_BANK_ACCOUNT]', text)
     text = PHONE_REGEX.sub('[REDACTED_PHONE]', text)
     text = SSN_TAX_REGEX.sub('[REDACTED_TAX_ID]', text)
     return text
@@ -110,3 +114,4 @@ def extract_pdf_content(file_bytes: bytes) -> Dict[str, Any]:
         "tables": extracted_tables,
         "has_scanned_images": has_scanned_images
     }
+

@@ -16,3 +16,4 @@ class ContractObligation(Base):
     structured_json = Column(Text, nullable=True)
 
     contract = relationship("Contract", back_populates="obligations")
+

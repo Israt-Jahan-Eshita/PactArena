@@ -94,3 +94,4 @@ def generate_redlined_markdown(contract: Any, clauses: List[Any]) -> str:
         md.append("\n---\n")
 
     return "\n".join(md)
+

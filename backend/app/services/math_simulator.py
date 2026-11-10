@@ -110,3 +110,4 @@ def run_monte_carlo_simulation(
         "risk_reduction_pct": round(float(((p95_orig - p95_red) / max(1.0, p95_orig)) * 100.0), 1),
         "histogram": histogram_data
     }
+

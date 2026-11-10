@@ -21,3 +21,4 @@ class PlaybookRuleResponse(BaseModel):
 
     class Config:
         from_attributes = True
+

@@ -82,3 +82,4 @@ MCP_TOOLS_REGISTRY: List[Dict[str, Any]] = [
         }
     }
 ]
+
