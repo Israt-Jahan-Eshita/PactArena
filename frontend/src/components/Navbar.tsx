@@ -4,7 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { Shield, LogOut, User as UserIcon, Terminal, Sparkles } from 'lucide-react';
+import { useTheme } from '@/context/ThemeContext';
+import { Shield, LogOut, User as UserIcon, Terminal, Sparkles, Sun, Moon } from 'lucide-react';
 
 interface NavbarProps {
   onOpenMcp?: () => void;
@@ -14,6 +15,7 @@ interface NavbarProps {
 export default function Navbar({ onOpenMcp, onOpenCompliance }: NavbarProps) {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   const userInitial = user?.full_name ? user.full_name.charAt(0).toUpperCase() : user?.email ? user.email.charAt(0).toUpperCase() : 'U';
   const roleName = user?.role === 'SUPER_ADMIN' ? 'ADMIN' : 'USER';
@@ -25,6 +27,7 @@ export default function Navbar({ onOpenMcp, onOpenCompliance }: NavbarProps) {
 
   return (
     <nav 
+      data-navbar="true"
       className="w-full border-b border-zinc-200 dark:border-zinc-800/80 px-4 py-2.5 backdrop-blur-md sticky top-[29px] z-40 transition-colors"
       style={{ background: 'var(--bg-elevated)' }}
     >
@@ -42,8 +45,45 @@ export default function Navbar({ onOpenMcp, onOpenCompliance }: NavbarProps) {
           </div>
         </Link>
 
-        {/* Right Controls: MCP Telemetry, 8/8 Compliance, User Profile Circle & Logout */}
+        {/* Global Navigation Links per specification: Home, Hub, Rules, Profile */}
+        <div className="hidden md:flex items-center gap-1.5 text-xs font-semibold">
+          <Link
+            href="/"
+            className="px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+          >
+            Home
+          </Link>
+          <Link
+            href="/hub"
+            className="px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+          >
+            Document Hub
+          </Link>
+          <Link
+            href="/admin"
+            className="px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+          >
+            Rules Engine
+          </Link>
+          <Link
+            href="/profile"
+            className="px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+          >
+            Profile
+          </Link>
+        </div>
+
+        {/* Right Controls: Theme Toggle, MCP Telemetry, 8/8 Compliance, User Profile Circle & Logout */}
         <div className="flex items-center gap-2">
+          {/* Theme Toggle Button */}
+          <button
+            onClick={toggleTheme}
+            className="p-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 transition-colors shadow-sm"
+            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-zinc-700" />}
+          </button>
+
           {/* Upper Bar: MCP Telemetry Drawer Trigger */}
           {onOpenMcp && (
             <button

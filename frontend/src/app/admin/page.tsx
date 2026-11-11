@@ -20,7 +20,10 @@ import {
   ShieldAlert,
   Loader2,
   Save,
-  Power
+  Power,
+  History,
+  RefreshCw,
+  ShieldCheck
 } from 'lucide-react';
 import { api } from '@/lib/api';
 
@@ -28,6 +31,7 @@ export default function AdminPage() {
   const { user, demoSwitch } = useAuth();
   const [rules, setRules] = useState<any[]>([]);
   const [telemetry, setTelemetry] = useState<any>(null);
+  const [auditDiffs, setAuditDiffs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPlaybook, setSelectedPlaybook] = useState<string>('ALL');
@@ -49,15 +53,26 @@ export default function AdminPage() {
     loadData();
   }, []);
 
+  const loadAuditDiffs = async () => {
+    try {
+      const diffsRes = await api.get('/api/admin/audit-diffs').catch(() => ({ data: [] }));
+      setAuditDiffs(diffsRes.data || []);
+    } catch (err) {
+      console.warn('Failed to load audit diffs:', err);
+    }
+  };
+
   const loadData = async () => {
     setLoading(true);
     try {
-      const [rulesRes, telemetryRes] = await Promise.all([
+      const [rulesRes, telemetryRes, diffsRes] = await Promise.all([
         api.get('/api/playbooks/rules'),
         api.get('/api/admin/telemetry').catch(() => ({ data: null })),
+        api.get('/api/admin/audit-diffs').catch(() => ({ data: [] })),
       ]);
       setRules(rulesRes.data || []);
       setTelemetry(telemetryRes.data);
+      setAuditDiffs(diffsRes.data || []);
     } catch (err) {
       console.warn('Failed to load admin rules:', err);
     } finally {
@@ -111,6 +126,7 @@ export default function AdminPage() {
         prev.map((r) => (r.id === editingRule.id ? res.data : r))
       );
       setEditNotice(`Rule ${editingRule.rule_code} updated and enforced in engine.`);
+      loadAuditDiffs();
       setTimeout(() => {
         setEditingRule(null);
       }, 700);
@@ -138,6 +154,7 @@ export default function AdminPage() {
       setRules((prev) =>
         prev.map((r) => (r.id === rule.id ? { ...r, is_active: res.data.is_active } : r))
       );
+      loadAuditDiffs();
     } catch (err) {
       console.error('Failed to toggle rule:', err);
     } finally {
@@ -161,6 +178,7 @@ export default function AdminPage() {
       setRules((prev) =>
         prev.map((r) => (r.id === rule.id ? { ...r, risk_weight: res.data.risk_weight } : r))
       );
+      loadAuditDiffs();
     } catch (err) {
       console.error('Failed to update weight:', err);
     } finally {
@@ -504,6 +522,122 @@ export default function AdminPage() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Platform-Wide Transparent Audit Diff Log */}
+      <div className="glass-panel p-5 rounded-xl bracket-card border border-zinc-200 dark:border-zinc-800 shadow-md space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-zinc-950 dark:bg-zinc-100 text-white dark:text-black flex items-center justify-center font-bold text-xs">
+              <History className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-zinc-950 dark:text-zinc-100">
+                  PLATFORM AUDIT DIFF LOG
+                </h2>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 font-semibold">
+                  TAMPER-EVIDENT RECORD
+                </span>
+              </div>
+              <p className="text-[11px] text-zinc-500 font-sans mt-0.5">
+                Bilateral accountability: All rule weight modifications, parser changes, and deal-room access events are immutably logged with actor identity and before/after diffs.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[11px] font-mono text-zinc-500">
+              {auditDiffs.length} recorded events
+            </span>
+            <button
+              onClick={loadAuditDiffs}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 flex items-center gap-1.5 transition-colors"
+              title="Refresh audit diffs"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        {auditDiffs.length === 0 ? (
+          <div className="p-8 text-center text-xs font-mono text-zinc-500">
+            No administrative modifications recorded yet. Any change to rules, redlines, or memberships will appear here.
+          </div>
+        ) : (
+          <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+            {auditDiffs.map((log) => {
+              const prev = log.previous_state;
+              const next = log.new_state;
+
+              return (
+                <div
+                  key={log.id}
+                  className="p-3.5 rounded-lg bg-zinc-50/80 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800/80 hover:border-zinc-400 dark:hover:border-zinc-700 transition-colors text-xs font-mono"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2 pb-2 border-b border-zinc-200/80 dark:border-zinc-800/80">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-zinc-950 text-white dark:bg-zinc-100 dark:text-black">
+                        {log.action}
+                      </span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-300 border border-zinc-300 dark:border-zinc-700">
+                        {log.entity_type} {log.entity_id ? `(#${log.entity_id})` : ''}
+                      </span>
+                      {log.contract_id && (
+                        <span className="text-[10px] text-zinc-500">
+                          contract: {log.contract_id}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3 text-[11px] text-zinc-500">
+                      <span className="font-semibold text-zinc-900 dark:text-zinc-200">
+                        Actor: {log.changed_by_name} ({log.changed_by_role})
+                      </span>
+                      <span>
+                        {new Date(log.created_at).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  {log.rationale && (
+                    <div className="text-[11px] font-sans text-zinc-700 dark:text-zinc-300 mb-2">
+                      <span className="font-bold text-zinc-900 dark:text-zinc-100 font-mono">Note: </span>
+                      {log.rationale}
+                    </div>
+                  )}
+
+                  {/* Diff View */}
+                  {(prev || next) && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
+                      {prev && (
+                        <div className="p-2 rounded bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 text-rose-900 dark:text-rose-300 overflow-x-auto">
+                          <div className="font-bold text-[10px] uppercase text-rose-700 dark:text-rose-400 mb-1">
+                            Previous State
+                          </div>
+                          <pre className="text-[10px] font-mono whitespace-pre-wrap break-all">
+                            {typeof prev === 'object' ? JSON.stringify(prev, null, 2) : String(prev)}
+                          </pre>
+                        </div>
+                      )}
+                      {next && (
+                        <div className="p-2 rounded bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/40 text-emerald-900 dark:text-emerald-300 overflow-x-auto">
+                          <div className="font-bold text-[10px] uppercase text-emerald-700 dark:text-emerald-400 mb-1">
+                            New State
+                          </div>
+                          <pre className="text-[10px] font-mono whitespace-pre-wrap break-all">
+                            {typeof next === 'object' ? JSON.stringify(next, null, 2) : String(next)}
+                          </pre>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Interactive Rule Editor Modal */}

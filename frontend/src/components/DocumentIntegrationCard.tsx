@@ -1,13 +1,20 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { 
   FolderLock, 
   ArrowUpRight, 
-  FileText
+  FileText,
+  Users,
+  ShieldCheck,
+  ChevronRight,
+  ExternalLink
 } from 'lucide-react';
 import { useVault } from '@/context/VaultContext';
+import DealRoomAccessModal from '@/components/DealRoomAccessModal';
+import PdfDocumentViewerModal from '@/components/PdfDocumentViewerModal';
 
 export interface ContractItem {
   id: string;
@@ -18,6 +25,9 @@ export interface ContractItem {
   overall_risk_score: number;
   status: string;
   created_at: string;
+  attached_files?: string[];
+  deal_members?: { id: string; name: string; email: string; role: string; status: string }[];
+  deal_members_count?: number;
 }
 
 interface DocumentIntegrationCardProps {
@@ -25,8 +35,11 @@ interface DocumentIntegrationCardProps {
 }
 
 export default function DocumentIntegrationCard({ contract }: DocumentIntegrationCardProps) {
-  const { findings, openVaultForContract } = useVault();
-  const docFindings = findings.filter((f) => f.contractId === contract.id);
+  const router = useRouter();
+  const { findings } = useVault();
+  const [dealRoomOpen, setDealRoomOpen] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [selectedPdfName, setSelectedPdfName] = useState<string>('');
 
   const riskScore = Math.round(contract.overall_risk_score || 75);
   const isCritical = riskScore >= 75;
@@ -35,12 +48,35 @@ export default function DocumentIntegrationCard({ contract }: DocumentIntegratio
   const cycleCount = contract.id === 'demo-us-saas-msa' ? '1 Cycle Detected' : 'Verified DAG';
   const rulesCount = contract.playbook_used === 'IT_EXPORTER' ? '35 CUAD Rules' : '40 CUAD Rules';
 
+  const attachedFiles = contract.attached_files || [
+    `${contract.title.replace(/\s+/g, '_')}.pdf`
+  ];
+  const members = contract.deal_members || [];
+
+  const handleOpenPdf = (filename: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedPdfName(filename);
+    setPdfModalOpen(true);
+  };
+
+  const handleCardClick = (e: React.MouseEvent) => {
+    // Only navigate if the click was not on an interactive button/link
+    const target = e.target as HTMLElement;
+    if (target.closest('button') || target.closest('a')) {
+      return;
+    }
+    router.push(`/contracts/${contract.id}`);
+  };
+
   return (
-    <div className="glass-panel rounded-xl p-5 bracket-card border border-zinc-200 dark:border-zinc-700/60 shadow-lg hover:border-zinc-400 dark:hover:border-zinc-500 transition-all duration-200 flex flex-col justify-between font-sans">
+    <div 
+      onClick={handleCardClick}
+      className="glass-panel rounded-2xl p-5 bracket-card border border-zinc-200 dark:border-zinc-700/60 shadow-lg hover:border-zinc-400 dark:hover:border-zinc-500 transition-all duration-200 flex flex-col justify-between font-sans cursor-pointer group"
+    >
       {/* Top Header */}
       <div>
         <div className="flex items-start justify-between gap-3 mb-3">
-          <div>
+          <div className="flex-1">
             <div className="flex items-center gap-2 mb-1.5 flex-wrap">
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-semibold">
                 {contract.jurisdiction}
@@ -49,9 +85,13 @@ export default function DocumentIntegrationCard({ contract }: DocumentIntegratio
                 PLAYBOOK: {contract.playbook_used}
               </span>
             </div>
-            <h3 className="text-base font-bold text-zinc-950 dark:text-zinc-100 transition-colors">
+            <Link 
+              href={`/contracts/${contract.id}`}
+              className="text-base font-bold text-zinc-950 dark:text-zinc-100 group-hover:text-rose-600 transition-colors block leading-snug"
+              title="Open Contract Dashboard"
+            >
               {contract.title}
-            </h3>
+            </Link>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
               Counterparty: <span className="font-semibold text-zinc-900 dark:text-zinc-200">{contract.counterparty_name}</span>
             </p>
@@ -76,49 +116,84 @@ export default function DocumentIntegrationCard({ contract }: DocumentIntegratio
           </div>
         </div>
 
-        {/* Active Integration Pills */}
-        <div className="grid grid-cols-2 gap-1.5 my-3.5 text-[10px] font-mono">
-          <div className="flex items-center gap-1.5 p-1.5 rounded bg-zinc-100 dark:bg-black/40 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-300">
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <span>PyMuPDF + Masked</span>
+        {/* Uploaded Documents List with 1-Click PDF Open */}
+        <div className="my-2.5 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+          <div className="flex items-center justify-between text-[10px] font-mono uppercase font-bold text-zinc-500">
+            <span className="flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-rose-500" />
+              <span>Documents ({attachedFiles.length}):</span>
+            </span>
+            <span className="text-[10px] font-sans text-zinc-400 lowercase italic">click to open pdf</span>
           </div>
-          <div className="flex items-center gap-1.5 p-1.5 rounded bg-zinc-100 dark:bg-black/40 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-300">
-            <div className={`w-1.5 h-1.5 rounded-full ${isCritical ? 'bg-rose-500' : 'bg-emerald-500'}`} />
-            <span>NetworkX: {cycleCount}</span>
+          <div className="space-y-1">
+            {attachedFiles.slice(0, 3).map((f, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={(e) => handleOpenPdf(f, e)}
+                className="w-full text-left text-[11px] font-mono text-zinc-800 dark:text-zinc-200 truncate flex items-center justify-between gap-1.5 p-1 rounded hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors group/doc"
+                title={`Click to open and read ${f}`}
+              >
+                <div className="flex items-center gap-1.5 truncate">
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                  <span className="truncate group-hover/doc:underline">{f}</span>
+                </div>
+                <ExternalLink className="w-3 h-3 text-zinc-400 shrink-0 opacity-0 group-hover/doc:opacity-100 transition-opacity" />
+              </button>
+            ))}
+            {attachedFiles.length > 3 && (
+              <div className="text-[10px] font-mono text-zinc-500 pl-3">
+                +{attachedFiles.length - 3} additional documents
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-1.5 p-1.5 rounded bg-zinc-100 dark:bg-black/40 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-300">
-            <div className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
-            <span>MCP SLA: Live</span>
+        </div>
+
+        {/* Assigned People / Deal-Room Stakeholders */}
+        <div className="mb-3 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+          <div className="flex items-center justify-between text-[10px] font-mono uppercase font-bold text-zinc-500">
+            <span className="flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-zinc-900 dark:text-zinc-100" />
+              <span>Assigned Members ({members.length}):</span>
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDealRoomOpen(true);
+              }}
+              className="text-[10px] font-bold text-zinc-900 dark:text-zinc-100 hover:underline"
+            >
+              [Assign / Edit]
+            </button>
           </div>
-          <div className="flex items-center gap-1.5 p-1.5 rounded bg-zinc-100 dark:bg-black/40 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-300">
-            <div className="w-1.5 h-1.5 rounded-full bg-zinc-700 dark:bg-zinc-300" />
-            <span>{rulesCount}</span>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {members.slice(0, 3).map((m, i) => (
+              <span
+                key={i}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-[10px] font-sans text-zinc-800 dark:text-zinc-200 font-medium truncate max-w-[140px]"
+                title={`${m.name} (${m.role}) - ${m.status}`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${m.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                <span className="truncate">{m.name.split(' ')[0]}</span>
+                <span className="text-[9px] font-mono text-zinc-400 uppercase">({m.role.slice(0, 3)})</span>
+              </span>
+            ))}
+            {members.length > 3 && (
+              <span className="text-[10px] font-mono text-zinc-400">
+                +{members.length - 3} more
+              </span>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Attached Pop-Up Evidence File Button + Quick Navigation Links */}
-      <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800/80 space-y-2.5">
-        {/* Attached Evidence Vault Trigger */}
-        <button
-          onClick={() => openVaultForContract(contract.id)}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 text-xs font-semibold transition-colors shadow-sm"
-        >
-          <span className="flex items-center gap-2">
-            <FolderLock className="w-4 h-4 text-rose-500" />
-            <span>Attached Evidence Vault</span>
-          </span>
-          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-            docFindings.length > 0 ? 'bg-rose-500 text-white' : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300'
-          }`}>
-            {docFindings.length} Saved
-          </span>
-        </button>
-
-        {/* 4 Dedicated Route Launch Buttons */}
+      {/* Action Buttons: 4 Dedicated Route Launch Buttons */}
+      <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800/80">
         <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] font-bold">
           <Link
             href={`/arena/${contract.id}`}
+            onClick={(e) => e.stopPropagation()}
             className="py-1.5 px-1 rounded bg-white hover:bg-zinc-950 hover:text-white dark:bg-zinc-900 dark:hover:bg-zinc-100 dark:hover:text-black text-zinc-900 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-800 transition-all shadow-sm"
             title="Open 3-Agent Voice War-Room"
           >
@@ -126,6 +201,7 @@ export default function DocumentIntegrationCard({ contract }: DocumentIntegratio
           </Link>
           <Link
             href={`/topology/${contract.id}`}
+            onClick={(e) => e.stopPropagation()}
             className="py-1.5 px-1 rounded bg-white hover:bg-zinc-950 hover:text-white dark:bg-zinc-900 dark:hover:bg-zinc-100 dark:hover:text-black text-zinc-900 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-800 transition-all shadow-sm"
             title="Open NetworkX Trap Topology"
           >
@@ -133,20 +209,37 @@ export default function DocumentIntegrationCard({ contract }: DocumentIntegratio
           </Link>
           <Link
             href={`/simulator/${contract.id}`}
+            onClick={(e) => e.stopPropagation()}
             className="py-1.5 px-1 rounded bg-white hover:bg-zinc-950 hover:text-white dark:bg-zinc-900 dark:hover:bg-zinc-100 dark:hover:text-black text-zinc-900 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-800 transition-all shadow-sm"
-            title="Open Financial Exposure & Monte Carlo Simulator"
+            title="Open Financial Exposure &amp; Monte Carlo Simulator"
           >
             SIMULATOR
           </Link>
           <Link
             href={`/obligations/${contract.id}`}
+            onClick={(e) => e.stopPropagation()}
             className="py-1.5 px-1 rounded bg-white hover:bg-zinc-950 hover:text-white dark:bg-zinc-900 dark:hover:bg-zinc-100 dark:hover:text-black text-zinc-900 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-800 transition-all shadow-sm"
-            title="Open Obligations & MCP Studio"
+            title="Open Obligations &amp; MCP Studio"
           >
-            MCP &amp; EXP
+            MATRIX
           </Link>
         </div>
       </div>
+
+      {/* Deal-Room Modal Triggered Directly from Card */}
+      <DealRoomAccessModal
+        isOpen={dealRoomOpen}
+        onClose={() => setDealRoomOpen(false)}
+        contractId={contract.id}
+      />
+
+      {/* PDF Document Viewer Modal */}
+      <PdfDocumentViewerModal
+        isOpen={pdfModalOpen}
+        onClose={() => setPdfModalOpen(false)}
+        contractId={contract.id}
+        documentName={selectedPdfName}
+      />
     </div>
   );
 }

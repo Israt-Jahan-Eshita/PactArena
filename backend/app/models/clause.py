@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, Integer, Float, Text, ForeignKey
+from sqlalchemy import Column, String, Integer, Float, Text, Boolean, ForeignKey
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -17,5 +17,6 @@ class ContractClause(Base):
     agent_debate_json = Column(Text, nullable=True)  # JSON {opposing_counsel, user_defender, arbiter_summary}
     redline_options_json = Column(Text, nullable=True)  # JSON {aggressive: {text, prob}, balanced: {text, prob}, fallback: {text, prob}}
     selected_redline = Column(String(50), default="ORIGINAL", nullable=False)  # ORIGINAL, AGGRESSIVE, BALANCED, FALLBACK
+    is_saved = Column(Boolean, default=False, nullable=False)
 
     contract = relationship("Contract", back_populates="clauses")

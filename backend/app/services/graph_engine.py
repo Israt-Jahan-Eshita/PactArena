@@ -42,20 +42,25 @@ class ContractGraphEngine:
                     self.graph.add_edge(src, tgt, relationship=rel, explanation=expl)
 
         # 3. Heuristic / Semantic Cross-Clause Linker
-        # If no explicit edges exist, infer relationships from text references (e.g. "subject to Section 3.1", "pursuant to Clause 14")
+        # If no explicit edges exist, infer relationships from text references (e.g. "subject to Section 3.1", "pursuant to Clause 14.2")
         if not explicit_edges:
+            import re
             for c in clauses:
                 src_id = str(c.get("id") or c.get("clause_number"))
+                src_num = str(c.get("clause_number", "")).strip().lower()
                 text = (c.get("original_text") or c.get("text", "")).lower()
                 for target_c in clauses:
                     tgt_id = str(target_c.get("id") or target_c.get("clause_number"))
-                    tgt_num = str(target_c.get("clause_number", "")).lower()
-                    if tgt_num and tgt_num != src_id.lower() and (tgt_num in text or f"clause {tgt_num}" in text or f"section {tgt_num}" in text):
-                        self.graph.add_edge(
-                            src_id, tgt_id,
-                            relationship="CROSS_REFERENCE",
-                            explanation=f"Clause {src_id} directly cross-references {target_c.get('clause_number')}"
-                        )
+                    tgt_num = str(target_c.get("clause_number", "")).strip().lower()
+                    if tgt_num and tgt_num != src_num and tgt_id != src_id:
+                        # Match explicit "Clause X.Y" or "Section X.Y" or exact decimal boundary
+                        ref_pattern = r'\b(?:clause|section|article)\s+' + re.escape(tgt_num) + r'(?!\.\d)\b'
+                        if re.search(ref_pattern, text):
+                            self.graph.add_edge(
+                                src_id, tgt_id,
+                                relationship="CROSS_REFERENCE",
+                                explanation=f"Clause {c.get('clause_number')} directly cross-references Clause {target_c.get('clause_number')}"
+                            )
 
         return self.graph
 
@@ -72,7 +77,8 @@ class ContractGraphEngine:
         """
         Gotcha #1 Fix: Computes longest risk domino chain.
         Safely condenses cycles using nx.condensation(G) to guarantee a DAG,
-        avoiding NetworkXUnfeasible exceptions.
+        weights super-nodes by member count and cumulative risk score,
+        and deterministically orders member clauses.
         """
         if len(self.graph.nodes) == 0:
             return []
@@ -84,13 +90,48 @@ class ContractGraphEngine:
             
             # If graph has cycles, condense SCCs into single super-nodes
             condensed = nx.condensation(self.graph)
-            longest_condensed_path = nx.dag_longest_path(condensed)
             
-            # Expand super-nodes back to original clause nodes
+            # Weight nodes in condensed graph by total risk score & member count
+            for u in condensed.nodes:
+                members = condensed.nodes[u]["members"]
+                risk_sum = sum(float(self.graph.nodes[m].get("risk_score", 10.0)) for m in members if m in self.graph.nodes)
+                # Higher weight for multi-node cycle clusters (SCCs)
+                condensed.nodes[u]["weight"] = risk_sum + (len(members) * 50.0)
+
+            # Find the path in condensed DAG that maximizes cumulative weight
+            topo_order = list(nx.topological_sort(condensed))
+            dist = {node: condensed.nodes[node]["weight"] for node in topo_order}
+            prev = {node: None for node in topo_order}
+
+            for u in topo_order:
+                for v in condensed.successors(u):
+                    cand = dist[u] + condensed.nodes[v]["weight"]
+                    if cand > dist[v]:
+                        dist[v] = cand
+                        prev[v] = u
+
+            best_sink = max(dist, key=dist.get) if dist else topo_order[0]
+            
+            curr = best_sink
+            best_condensed_path = []
+            while curr is not None:
+                best_condensed_path.append(curr)
+                curr = prev[curr]
+            best_condensed_path.reverse()
+
+            # Expand super-nodes back to original clause nodes with deterministic ordering
             expanded_path = []
-            for super_node in longest_condensed_path:
-                members = condensed.nodes[super_node]["members"]
-                expanded_path.extend(list(members))
+            for super_node in best_condensed_path:
+                members = list(condensed.nodes[super_node]["members"])
+                sorted_members = sorted(
+                    members,
+                    key=lambda m: (
+                        float(self.graph.nodes[m].get("risk_score", 0.0)) if m in self.graph.nodes else 0.0,
+                        str(self.graph.nodes[m].get("clause_number", m)) if m in self.graph.nodes else str(m)
+                    ),
+                    reverse=True
+                )
+                expanded_path.extend(sorted_members)
             return expanded_path
         except Exception as e:
             logger.warning(f"Longest path error: {e}")

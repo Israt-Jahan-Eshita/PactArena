@@ -18,6 +18,9 @@ export interface SimulationInputs {
   slaBreach: boolean;
 }
 
+/**
+ * Pre-Negotiation Worst-Case Exposure (Red Line)
+ */
 export function calculateWorstCaseExposure(
   params: ContractParams,
   inputs: SimulationInputs
@@ -34,41 +37,67 @@ export function calculateWorstCaseExposure(
   return Math.round(Math.min(params.L_cap, grossExposure));
 }
 
+/**
+ * PactArena Redlined Capped Exposure (Green Line)
+ * Exact Arbiter protection rules:
+ * - 10-day mutual cure window
+ * - 0.5% weekly capped liquidated damages
+ * - 1.0x contract value aggregate liability cap
+ * - Scope creep capped by change order procedure
+ */
+export function calculateRedlinedExposure(
+  params: ContractParams,
+  inputs: SimulationInputs
+): number {
+  const redlineGrace = Math.max(10, params.t_grace);
+  const redlineRate = Math.min(0.005 / 7.0, params.r);
+  const effectiveDelay = Math.max(0, inputs.delayDays - redlineGrace);
+  const redlinePenalty = Math.min(params.V * 0.05, params.V * redlineRate * effectiveDelay);
+  const redlineScopeLoss = params.W_unpaid * (1.0 + inputs.scopeCreepPct * 0.3);
+  const redlineSlaPenalty = inputs.slaBreach ? params.P_sla * 0.3 : 0;
+  const redlineCap = params.L_cap > 0 ? Math.min(params.L_cap, params.V * 1.0) : params.V * 1.0;
+
+  return Math.round(Math.min(redlineCap, redlineScopeLoss + redlinePenalty + redlineSlaPenalty));
+}
+
+/**
+ * Generates synchronized dual-curve series (0 to 60 days, step 5)
+ * for 60 FPS Recharts rendering with Crimson Red and Emerald Green lines.
+ */
+export function generateDualExposureSeries(
+  params: ContractParams,
+  inputs: SimulationInputs
+) {
+  const series = [];
+
+  for (let d = 0; d <= 60; d += 5) {
+    const stepInput: SimulationInputs = { ...inputs, delayDays: d };
+    const origExp = calculateWorstCaseExposure(params, stepInput);
+    const redExp = calculateRedlinedExposure(params, stepInput);
+    const savings = Math.max(0, origExp - redExp);
+
+    series.push({
+      day: `Day ${d}`,
+      delayNumber: d,
+      originalExposure: origExp,
+      redlinedExposure: redExp,
+      savingsDelta: savings,
+      isCurrentSelection: d === inputs.delayDays,
+      // Backward compatibility aliases
+      original: origExp,
+      redlined: redExp,
+    });
+  }
+
+  return series;
+}
+
+/**
+ * Backward compatibility alias for existing components
+ */
 export function generateExposureCurve(
   params: ContractParams,
   inputs: SimulationInputs
 ) {
-  const points = [];
-  const maxDays = Math.max(45, inputs.delayDays + 15);
-
-  for (let d = 0; d <= maxDays; d += 3) {
-    // 1. Original Contract (0 grace period, uncapped)
-    const origEffectiveDelay = d;
-    const origDelayPenalties = params.V * params.r * origEffectiveDelay;
-    const origScopeLoss = params.W_unpaid * (1.0 + inputs.scopeCreepPct);
-    const origSla = inputs.slaBreach ? params.P_sla : 0;
-    const origGross = origScopeLoss + origDelayPenalties + origSla;
-    const origVal = params.L_cap > 0 ? Math.min(params.L_cap, origGross) : origGross;
-
-    // 2. PactArena Redlined Contract (10d grace period, 1.0x cap, 0.5% weekly capped)
-    const redlineGrace = Math.max(10, params.t_grace);
-    const redlineRate = Math.min(0.005 / 7.0, params.r);
-    const redlineCap = params.V * 1.0;
-    const redlineEffectiveDelay = Math.max(0, d - redlineGrace);
-    const redlinePenalty = Math.min(params.V * 0.05, params.V * redlineRate * redlineEffectiveDelay);
-    const redlineScopeLoss = params.W_unpaid * (1.0 + inputs.scopeCreepPct * 0.3);
-    const redlineSla = inputs.slaBreach ? params.P_sla * 0.3 : 0;
-    const redlineGross = redlineScopeLoss + redlinePenalty + redlineSla;
-    const redlineVal = Math.min(redlineCap, redlineGross);
-
-    points.push({
-      day: `Day ${d}`,
-      original: Math.round(origVal),
-      redlined: Math.round(redlineVal),
-      isCurrentSelection: d === inputs.delayDays
-    });
-  }
-
-  return points;
+  return generateDualExposureSeries(params, inputs);
 }
-

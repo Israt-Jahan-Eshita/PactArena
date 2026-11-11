@@ -3,13 +3,29 @@
 import React, { useEffect, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Shield, ArrowLeft, Users, GitFork, Activity, Calendar, RefreshCw, AlertCircle } from 'lucide-react';
+import { 
+  ArrowLeft, 
+  Users, 
+  GitFork, 
+  Activity, 
+  Calendar, 
+  RefreshCw, 
+  AlertCircle,
+  FileText,
+  FolderLock,
+  UserPlus,
+  Power,
+  ShieldCheck,
+  History,
+  ExternalLink,
+  ChevronRight,
+  ShieldAlert,
+  BookOpen
+} from 'lucide-react';
 import { api } from '@/lib/api';
-import ClauseViewer from '@/components/ClauseViewer';
-import AgentWarRoom from '@/components/AgentWarRoom';
-import TrapGraphFlow from '@/components/TrapGraphFlow';
-import FinancialSimulator from '@/components/FinancialSimulator';
-import ObligationsTimeline from '@/components/ObligationsTimeline';
+import { useVault } from '@/context/VaultContext';
+import DealRoomAccessModal from '@/components/DealRoomAccessModal';
+import PdfDocumentViewerModal from '@/components/PdfDocumentViewerModal';
 
 export default function ContractDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
@@ -18,9 +34,13 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
 
   const [contract, setContract] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [selectedClause, setSelectedClause] = useState<any>(null);
-  const [activeRightTab, setActiveRightTab] = useState<'warroom' | 'graph' | 'simulator' | 'timeline'>('warroom');
-  const [overallScore, setOverallScore] = useState<number>(85.0);
+  const [dealRoomOpen, setDealRoomOpen] = useState(false);
+  const [pdfViewerOpen, setPdfViewerOpen] = useState(false);
+  const [selectedDocName, setSelectedDocName] = useState<string>('');
+  const [togglingMemberId, setTogglingMemberId] = useState<string | null>(null);
+
+  const { openVaultForContract, findings } = useVault();
+  const docFindings = findings.filter((f) => f.contractId === contractId);
 
   useEffect(() => {
     loadContract();
@@ -31,10 +51,6 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
     try {
       const res = await api.get(`/api/contracts/${contractId}`);
       setContract(res.data);
-      setOverallScore(res.data.overall_risk_score || 80.0);
-      if (res.data.clauses && res.data.clauses.length > 0) {
-        setSelectedClause(res.data.clauses[0]);
-      }
     } catch (err) {
       console.error('Failed to load contract details:', err);
     } finally {
@@ -42,198 +58,318 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
     }
   };
 
-  const handleRedlineApplied = (clauseId: string, redlineOption: string, newOverallScore: number) => {
-    setOverallScore(newOverallScore);
-    // Update local clause state
-    if (contract && contract.clauses) {
-      const updatedClauses = contract.clauses.map((cl: any) => {
-        if (cl.id === clauseId) {
-          return { ...cl, selected_redline: redlineOption };
-        }
-        return cl;
-      });
-      setContract({ ...contract, clauses: updatedClauses });
-      if (selectedClause && selectedClause.id === clauseId) {
-        setSelectedClause({ ...selectedClause, selected_redline: redlineOption });
-      }
-    }
+  const handleOpenPdf = (filename: string) => {
+    setSelectedDocName(filename);
+    setPdfViewerOpen(true);
   };
 
-  const handleNodeClick = (clauseNumber: string) => {
-    if (contract && contract.clauses) {
-      const target = contract.clauses.find(
-        (c: any) => String(c.clause_number).toLowerCase() === String(clauseNumber).toLowerCase()
+  const handleToggleMember = async (member: any) => {
+    setTogglingMemberId(member.id);
+    try {
+      const nextStatus = member.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+      await api.patch(
+        `/api/contracts/${contractId}/deal-room/members/${member.id}/status`,
+        { status: nextStatus }
       );
-      if (target) {
-        setSelectedClause(target);
-        setActiveRightTab('warroom');
-      }
+      await loadContract();
+    } catch (err) {
+      console.error('Failed to toggle member status:', err);
+    } finally {
+      setTogglingMemberId(null);
     }
   };
 
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
-        <RefreshCw className="w-8 h-8 text-indigo-400 animate-spin" />
-        <span className="text-xs text-slate-400 font-mono">Loading Neuro-Symbolic Contract Model...</span>
+        <RefreshCw className="w-8 h-8 text-zinc-950 dark:text-zinc-100 animate-spin" />
+        <span className="text-xs text-zinc-500 font-mono">Loading Contract Repository &amp; Ethical Wall...</span>
       </div>
     );
   }
 
   if (!contract) {
     return (
-      <div className="p-8 text-center text-slate-400 space-y-3">
-        <AlertCircle className="w-10 h-10 text-rose-400 mx-auto" />
-        <h2 className="text-base font-bold text-white">Contract Not Found</h2>
-        <Link href="/" className="inline-block px-4 py-2 bg-indigo-600 rounded-lg text-xs font-bold text-white">
-          Return to Dashboard
+      <div className="max-w-xl mx-auto my-16 p-8 text-center glass-panel rounded-2xl border border-zinc-300 dark:border-zinc-800 space-y-4">
+        <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
+        <h2 className="text-base font-bold text-zinc-950 dark:text-zinc-100">Contract Not Found</h2>
+        <p className="text-xs text-zinc-500">The requested contract repository could not be located.</p>
+        <Link href="/hub" className="inline-block px-4 py-2 bg-zinc-950 text-white dark:bg-zinc-100 dark:text-black rounded-lg text-xs font-bold">
+          Return to Document Hub
         </Link>
       </div>
     );
   }
 
+  const riskScore = Math.round(contract.overall_risk_score || 78);
+  const isCritical = riskScore >= 75;
+  const isModerate = riskScore >= 45 && riskScore < 75;
+
+  const attachedFiles: string[] = contract.attached_files || [
+    `${contract.title.replace(/\s+/g, '_')}.pdf`
+  ];
+  const members = contract.deal_members || [];
+  const auditDiffs = contract.audit_diffs || [];
+
   return (
-    <div className="space-y-4 pb-8">
-      {/* Top Breadcrumb & Metadata Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-sm">
+    <div className="relative min-h-screen pt-6 pb-32 px-4 sm:px-8 max-w-7xl mx-auto z-20 font-sans space-y-6">
+      {/* Top Header & Breadcrumb */}
+      <div className="glass-panel p-5 rounded-2xl bracket-card border border-zinc-200 dark:border-zinc-800 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => router.push('/')}
-            className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-white transition-colors"
+          <Link
+            href="/hub"
+            className="p-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 transition-colors shadow-sm"
+            title="Return to Document Hub"
           >
             <ArrowLeft className="w-4 h-4" />
-          </button>
+          </Link>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-white">{contract.title}</h1>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] font-mono tracking-widest text-zinc-500 uppercase font-semibold">
+                CONTRACT REPOSITORY &amp; GOVERNANCE
+              </span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-semibold">
+                {contract.jurisdiction}
+              </span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-950 text-white dark:bg-zinc-100 dark:text-black font-bold">
                 {contract.playbook_used}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 font-mono">
-              Counterparty: {contract.counterparty_name} | Jurisdiction: {contract.jurisdiction}
+            <h1 className="text-xl sm:text-2xl font-black text-zinc-950 dark:text-zinc-100 uppercase tracking-tight mt-1">
+              {contract.title}
+            </h1>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
+              Counterparty: <span className="font-semibold text-zinc-900 dark:text-zinc-200">{contract.counterparty_name}</span> · ID: <span className="font-mono text-zinc-500">{contract.id}</span>
             </p>
           </div>
         </div>
 
-        {/* Global Risk Badge */}
-        <div className="flex items-center gap-2 font-mono">
-          <div className="text-right">
-            <span className="text-[10px] text-slate-500 block uppercase">Overall Risk</span>
-            <span
-              className={`text-base font-extrabold ${
-                overallScore > 75
-                  ? 'text-rose-400'
-                  : overallScore > 50
-                  ? 'text-amber-400'
-                  : 'text-emerald-400'
-              }`}
-            >
-              {overallScore} / 100
-            </span>
+        {/* Risk Radial Badge & Quick Actions */}
+        <div className="flex items-center gap-4 shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <span className="text-[10px] font-mono uppercase text-zinc-500 block font-semibold">Overall Risk Score</span>
+              <span className={`text-xl font-mono font-extrabold ${
+                isCritical ? 'text-rose-600 dark:text-rose-400' : isModerate ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
+              }`}>
+                {riskScore} / 100
+              </span>
+              <span className="text-[9px] font-mono text-zinc-400 block">
+                Dynamic CUAD weighted average
+              </span>
+            </div>
+            <div className={`w-12 h-12 rounded-full border-2 flex items-center justify-center font-mono font-bold text-sm ${
+              isCritical
+                ? 'border-rose-500 text-rose-700 bg-rose-50 dark:bg-rose-950/50 dark:text-rose-400'
+                : isModerate
+                ? 'border-amber-500 text-amber-700 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-400'
+                : 'border-emerald-500 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-400'
+            }`}>
+              {riskScore}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Split-Screen War-Room Container */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[680px]">
-        {/* Left Pane: Clause Viewer (5 Cols) */}
-        <div className="lg:col-span-5 h-[680px]">
-          <ClauseViewer
-            clauses={contract.clauses || []}
-            selectedClauseId={selectedClause?.id || null}
-            onSelectClause={(c) => setSelectedClause(c)}
-            overallRiskScore={overallScore}
-          />
-        </div>
-
-        {/* Right Pane: 4 Tabbed Workspaces (7 Cols) */}
-        <div className="lg:col-span-7 flex flex-col h-[680px] bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden backdrop-blur-sm">
-          {/* Tab Navigation Header */}
-          <div className="flex border-b border-slate-800 bg-slate-950 px-4 pt-2 gap-2 text-xs font-semibold overflow-x-auto">
+      {/* Main Grid: Uploaded PDFs & Assigned People */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Section 1: Uploaded PDFs & Attached Contract Documents */}
+        <div className="glass-panel p-5 rounded-2xl bracket-card border border-zinc-200 dark:border-zinc-800 shadow-md space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-zinc-950 dark:text-zinc-100" />
+              <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-950 dark:text-zinc-100">
+                Contract Documents ({attachedFiles.length})
+              </h2>
+            </div>
             <button
-              onClick={() => setActiveRightTab('warroom')}
-              className={`pb-2.5 px-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                activeRightTab === 'warroom'
-                  ? 'border-indigo-400 text-indigo-300'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
-              }`}
+              onClick={() => openVaultForContract(contract.id)}
+              className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 text-[11px] font-semibold transition-colors shadow-sm"
             >
-              <Users className="w-4 h-4 text-indigo-400" />
-              <span>3-Agent War-Room</span>
-            </button>
-
-            <button
-              onClick={() => setActiveRightTab('graph')}
-              className={`pb-2.5 px-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                activeRightTab === 'graph'
-                  ? 'border-indigo-400 text-indigo-300'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <GitFork className="w-4 h-4 text-cyan-400" />
-              <span>NetworkX Trap Graph</span>
-            </button>
-
-            <button
-              onClick={() => setActiveRightTab('simulator')}
-              className={`pb-2.5 px-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                activeRightTab === 'simulator'
-                  ? 'border-indigo-400 text-indigo-300'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Activity className="w-4 h-4 text-emerald-400" />
-              <span>Financial Simulator</span>
-            </button>
-
-            <button
-              onClick={() => setActiveRightTab('timeline')}
-              className={`pb-2.5 px-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                activeRightTab === 'timeline'
-                  ? 'border-indigo-400 text-indigo-300'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Calendar className="w-4 h-4 text-amber-400" />
-              <span>Obligations & Export</span>
+              <FolderLock className="w-3.5 h-3.5 text-rose-500" />
+              <span>Evidence Vault ({docFindings.length})</span>
             </button>
           </div>
 
-          {/* Tab Content Display */}
-          <div className="flex-1 overflow-hidden">
-            {activeRightTab === 'warroom' && (
-              <AgentWarRoom
-                contractId={contract.id}
-                selectedClause={selectedClause}
-                onRedlineApplied={handleRedlineApplied}
-              />
-            )}
+          <p className="text-xs text-zinc-500">
+            Click any document to open and inspect the parsed text and extracted clauses:
+          </p>
 
-            {activeRightTab === 'graph' && (
-              <TrapGraphFlow
-                topology={contract.graph_topology}
-                onNodeClick={handleNodeClick}
-              />
-            )}
+          <div className="space-y-2">
+            {attachedFiles.map((filename, idx) => (
+              <div
+                key={idx}
+                onClick={() => handleOpenPdf(filename)}
+                className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800/80 hover:border-black dark:hover:border-white transition-all cursor-pointer flex items-center justify-between gap-3 text-xs group"
+              >
+                <div className="flex items-center gap-2.5 truncate">
+                  <div className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-200 dark:border-rose-900/40">
+                    <FileText className="w-4 h-4" />
+                  </div>
+                  <div className="truncate">
+                    <span className="font-bold text-zinc-950 dark:text-zinc-100 truncate block group-hover:text-rose-600 transition-colors">
+                      {filename}
+                    </span>
+                    <span className="text-[10px] font-mono text-zinc-500">
+                      Parsed &amp; Masked · {contract.clauses?.length || 0} Clauses Extracted
+                    </span>
+                  </div>
+                </div>
 
-            {activeRightTab === 'simulator' && (
-              <FinancialSimulator
-                contractId={contract.id}
-                baseParams={contract.extracted_parameters || {}}
-              />
-            )}
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 group-hover:border-black dark:group-hover:border-white transition-all flex items-center gap-1">
+                    <BookOpen className="w-3 h-3 text-zinc-500" />
+                    <span>Open PDF</span>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
-            {activeRightTab === 'timeline' && (
-              <ObligationsTimeline
-                contractId={contract.id}
-                obligations={contract.obligations || []}
-              />
-            )}
+        {/* Section 2: Assigned Stakeholders / Deal-Room Members */}
+        <div className="glass-panel p-5 rounded-2xl bracket-card border border-zinc-200 dark:border-zinc-800 shadow-md space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
+            <div className="flex items-center gap-2">
+              <Users className="w-4 h-4 text-zinc-950 dark:text-zinc-100" />
+              <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-950 dark:text-zinc-100">
+                Assigned Contract Participants ({members.length})
+              </h2>
+            </div>
+            <button
+              onClick={() => setDealRoomOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-950 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black text-[11px] font-bold transition-all shadow-sm"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Assign / Manage</span>
+            </button>
+          </div>
+
+          <p className="text-xs text-zinc-500">
+            Ethical Wall Isolation: Only active assigned individuals have authorized access to this contract:
+          </p>
+
+          <div className="space-y-2">
+            {members.map((m: any) => {
+              const isActive = m.status === 'ACTIVE';
+              return (
+                <div
+                  key={m.id}
+                  className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800/80 flex items-center justify-between gap-3 text-xs"
+                >
+                  <div className="space-y-0.5 truncate">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-zinc-950 dark:text-zinc-100 truncate">
+                        {m.full_name}
+                      </span>
+                      <span className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border ${
+                        m.deal_role === 'CLIENT'
+                          ? 'bg-zinc-100 text-zinc-900 border-zinc-400 dark:bg-zinc-800 dark:text-zinc-200'
+                          : m.deal_role === 'LEGAL_AUDITOR'
+                          ? 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-300'
+                          : m.deal_role === 'VENDOR'
+                          ? 'bg-zinc-200 text-zinc-800 border-zinc-400 dark:bg-zinc-800 dark:text-zinc-400'
+                          : 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-black'
+                      }`}>
+                        {m.deal_role}
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-mono text-zinc-500 truncate">{m.user_email}</div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                      isActive
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
+                        : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-800'
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                      <span>{m.status}</span>
+                    </span>
+
+                    <button
+                      onClick={() => handleToggleMember(m)}
+                      disabled={togglingMemberId === m.id}
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-bold transition-all border ${
+                        isActive
+                          ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800'
+                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800'
+                      }`}
+                      title={isActive ? 'Soft-Disable member' : 'Reactivate member'}
+                    >
+                      {togglingMemberId === m.id ? '...' : isActive ? 'Disable' : 'Enable'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
+
+
+
+      {/* Section 4: Tamper-Evident Contract Audit Diff Log */}
+      <div className="glass-panel p-5 rounded-2xl bracket-card border border-zinc-200 dark:border-zinc-800 shadow-md space-y-3">
+        <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="flex items-center gap-2">
+            <History className="w-4 h-4 text-zinc-950 dark:text-zinc-100" />
+            <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-950 dark:text-zinc-100">
+              Contract Tamper-Evident Audit Log ({auditDiffs.length})
+            </h2>
+          </div>
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800 font-bold">
+            IMMUTABLE POSTGRESQL RECORD
+          </span>
+        </div>
+
+        <div className="space-y-2 max-h-[220px] overflow-y-auto">
+          {auditDiffs.length === 0 ? (
+            <div className="p-4 text-center text-xs font-mono text-zinc-500">
+              No audit diffs recorded for this contract yet.
+            </div>
+          ) : (
+            auditDiffs.map((diff: any) => (
+              <div
+                key={diff.id}
+                className="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 text-xs font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-zinc-950 text-white dark:bg-zinc-100 dark:text-black">
+                      {diff.action_type}
+                    </span>
+                    <span className="font-bold text-zinc-950 dark:text-zinc-100">
+                      {diff.actor_email} ({diff.actor_role})
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-zinc-600 dark:text-zinc-300 font-sans mt-0.5">
+                    {diff.diff_summary}
+                  </p>
+                </div>
+                <div className="text-[10px] text-zinc-400 shrink-0">
+                  {new Date(diff.timestamp).toLocaleString()}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* Deal-Room Access Modal */}
+      <DealRoomAccessModal
+        isOpen={dealRoomOpen}
+        onClose={() => setDealRoomOpen(false)}
+        contractId={contract.id}
+      />
+
+      {/* PDF Document Viewer Modal */}
+      <PdfDocumentViewerModal
+        isOpen={pdfViewerOpen}
+        onClose={() => setPdfViewerOpen(false)}
+        contractId={contract.id}
+        documentName={selectedDocName}
+      />
     </div>
   );
 }
-

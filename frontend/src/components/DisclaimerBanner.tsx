@@ -6,8 +6,9 @@ import { Lock, Scale } from 'lucide-react';
 export default function DisclaimerBanner() {
   return (
     <aside 
+      data-disclaimer-banner="true"
       aria-label="Ethical Legal Disclaimer" 
-      className="w-full border-b border-zinc-200 dark:border-zinc-800 text-xs px-4 py-1.5 flex items-center justify-between shadow-sm backdrop-blur-md sticky top-0 z-50 text-[11px] font-mono transition-colors"
+      className="w-full border-b border-zinc-200 dark:border-zinc-800 text-xs px-4 py-1.5 flex items-center justify-between shadow-sm backdrop-blur-md sticky top-0 z-30 text-[11px] font-mono transition-colors"
       style={{ background: 'var(--bg-elevated)' }}
     >
       <div className="flex items-center gap-2 max-w-[1600px] mx-auto w-full">

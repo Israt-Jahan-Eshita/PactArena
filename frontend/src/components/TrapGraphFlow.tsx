@@ -160,8 +160,8 @@ export default function TrapGraphFlow({ topology, onNodeClick }: TrapGraphFlowPr
     },
   ], [isDark]);
 
-  const rawNodes = topology?.nodes && topology.nodes.length > 0 ? topology.nodes : defaultNodes;
-  const rawEdges = topology?.edges && topology.edges.length > 0 ? topology.edges : defaultEdges;
+  const rawNodes = Array.isArray(topology?.nodes) ? topology.nodes : defaultNodes;
+  const rawEdges = Array.isArray(topology?.edges) ? topology.edges : defaultEdges;
 
   const rfNodes: Node[] = useMemo(() => {
     return rawNodes.map((n: any, idx: number) => ({
@@ -231,7 +231,7 @@ export default function TrapGraphFlow({ topology, onNodeClick }: TrapGraphFlowPr
       </div>
 
       <ReactFlow
-        key={`rf-${rfNodes.length}-${isDark ? 'dark' : 'light'}`}
+        key={`rf-${rfNodes.map((n) => n.id).join('-')}-${isDark ? 'dark' : 'light'}`}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}

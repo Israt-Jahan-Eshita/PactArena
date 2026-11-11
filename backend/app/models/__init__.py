@@ -6,6 +6,7 @@ from app.models.clause import ContractClause
 from app.models.graph_edge import ClauseGraphEdge
 from app.models.obligation import ContractObligation
 from app.models.mcp_log import MCPExecutionLog
+from app.models.deal_room import ContractMember, AuditDiffLog
 
 __all__ = [
     "User",
@@ -16,4 +17,6 @@ __all__ = [
     "ClauseGraphEdge",
     "ContractObligation",
     "MCPExecutionLog",
+    "ContractMember",
+    "AuditDiffLog",
 ]

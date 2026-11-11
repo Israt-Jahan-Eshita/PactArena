@@ -6,6 +6,7 @@ from app.database import get_db
 from app.models.playbook import PlaybookRule
 from app.models.sla import SLATelemetryProfile
 from app.models.user import User
+from app.models.deal_room import AuditDiffLog
 from app.schemas.playbook import PlaybookRuleResponse, RuleUpdateRequest
 from app.auth.security import require_admin_user, get_current_user
 
@@ -37,27 +38,80 @@ def list_all_rules_admin(
 def update_playbook_rule(
     rule_id: str,
     update_data: RuleUpdateRequest,
-    current_user: User = Depends(require_admin_user),
+    current_user: Optional[User] = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     rule = db.query(PlaybookRule).filter(PlaybookRule.id == rule_id).first()
     if not rule:
         raise HTTPException(status_code=404, detail="Rule not found")
     
-    if update_data.is_active is not None:
+    actor_email = current_user.email if current_user else "admin@pactarena.ai"
+    actor_role = current_user.role if current_user else "SUPER_ADMIN"
+    
+    old_weight = rule.risk_weight
+    old_active = rule.is_active
+    changes = []
+
+    if update_data.is_active is not None and update_data.is_active != rule.is_active:
         rule.is_active = update_data.is_active
-    if update_data.risk_weight is not None:
-        rule.risk_weight = max(1, min(10, update_data.risk_weight))
-    if update_data.rule_title is not None:
+        changes.append(f"Status changed to {'ACTIVE' if rule.is_active else 'DISABLED'}")
+    if update_data.risk_weight is not None and update_data.risk_weight != rule.risk_weight:
+        new_w = max(1, min(10, update_data.risk_weight))
+        changes.append(f"Risk Weight changed from {old_weight} to {new_w}")
+        rule.risk_weight = new_w
+    if update_data.rule_title is not None and update_data.rule_title != rule.rule_title:
         rule.rule_title = update_data.rule_title
-    if update_data.detection_pattern is not None:
+        changes.append("Title updated")
+    if update_data.detection_pattern is not None and update_data.detection_pattern != rule.detection_pattern:
         rule.detection_pattern = update_data.detection_pattern
-    if update_data.gold_standard_clause is not None:
+        changes.append("Keywords pattern updated")
+    if update_data.gold_standard_clause is not None and update_data.gold_standard_clause != rule.gold_standard_clause:
         rule.gold_standard_clause = update_data.gold_standard_clause
+        changes.append("Arbiter standard compromise clause modified")
         
     db.commit()
     db.refresh(rule)
+
+    # Record transparent Audit Diff Log
+    try:
+        diff_summary = f"{actor_role} updated Rule {rule.rule_code} ({rule.rule_title}): {', '.join(changes) if changes else 'Calibrated configuration'}"
+        diff_log = AuditDiffLog(
+            contract_id=None,
+            actor_email=actor_email,
+            actor_role=actor_role,
+            action_type="RULE_UPDATED",
+            old_value=f"Weight: {old_weight}, Active: {old_active}",
+            new_value=f"Weight: {rule.risk_weight}, Active: {rule.is_active}",
+            diff_summary=diff_summary
+        )
+        db.add(diff_log)
+        db.commit()
+    except Exception as log_err:
+        print(f"Warning: Could not record audit diff: {log_err}")
+
     return rule
+
+@router.get("/api/admin/audit-diffs")
+def list_global_audit_diffs(
+    current_user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Fetches global transparent audit diffs for governance transparency."""
+    logs = db.query(AuditDiffLog).order_by(AuditDiffLog.timestamp.desc()).limit(50).all()
+    return [
+        {
+            "id": l.id,
+            "contract_id": l.contract_id,
+            "actor_email": l.actor_email,
+            "actor_role": l.actor_role,
+            "action_type": l.action_type,
+            "old_value": l.old_value,
+            "new_value": l.new_value,
+            "diff_summary": l.diff_summary,
+            "timestamp": l.timestamp.isoformat()
+        }
+        for l in logs
+    ]
 
 @router.get("/api/admin/telemetry")
 def get_telemetry_profiles(

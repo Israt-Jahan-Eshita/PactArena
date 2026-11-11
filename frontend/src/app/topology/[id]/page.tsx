@@ -20,9 +20,8 @@ export default function TopologyPage() {
   const [loading, setLoading] = useState(true);
   const [selectedClause, setSelectedClause] = useState<any>(null);
 
-  // Filters
-  const [viewMode, setViewMode] = useState<'ALL' | 'CYCLES' | 'DOMINO'>('ALL');
-  const [severityFilter, setSeverityFilter] = useState('ALL');
+  // Dynamic filter state (ALL, HIGH, SAFE, DOMINO CHAIN)
+  const [activeFilter, setActiveFilter] = useState<'ALL' | 'HIGH' | 'SAFE' | 'DOMINO_CHAIN'>('ALL');
 
   const { saveFinding, setActiveVaultContractId, openVaultForContract, findings } = useVault();
 
@@ -62,57 +61,57 @@ export default function TopologyPage() {
     domino_chain: [],
   };
 
-  // Filter nodes & edges according to viewMode & severityFilter
-  let displayTopology = { ...topology };
+  // Truly Dynamic Graph Filtering for ALL, HIGH, SAFE, and DOMINO CHAIN
+  const allNodes = topology.nodes || [];
+  const allEdges = topology.edges || [];
 
-  if (viewMode === 'CYCLES') {
-    const cycleList = topology.detected_cycles?.flat() || ['3.1', '14.2', 'Annex B.4'];
-    const cycleSet = new Set(cycleList.map(String));
-    const matchedNodes = (topology.nodes || []).filter((n: any) =>
-      cycleSet.has(String(n.id)) ||
-      cycleSet.has(String(n.data?.clause_number)) ||
-      Boolean(n.data?.is_in_cycle)
-    );
-    const finalCycleNodes = matchedNodes.length > 0 ? matchedNodes : (topology.nodes || []);
-    const cycleNodeIds = new Set(finalCycleNodes.map((n: any) => String(n.id)));
+  let filteredNodes = allNodes;
+  let filteredEdges = allEdges;
 
-    displayTopology = {
-      ...topology,
-      nodes: finalCycleNodes,
-      edges: (topology.edges || []).filter((e: any) =>
-        e.data?.is_in_cycle ||
-        e.animated ||
-        (cycleNodeIds.has(String(e.source)) && cycleNodeIds.has(String(e.target)))
-      ),
-    };
-  } else if (viewMode === 'DOMINO') {
+  if (activeFilter === 'HIGH') {
+    filteredNodes = allNodes.filter((n: any) => {
+      const rLevel = String(n.data?.risk_level || '').toUpperCase();
+      const rScore = Number(n.data?.risk_score || 0);
+      return rLevel === 'CRITICAL' || rLevel === 'HIGH' || rScore >= 60 || Boolean(n.data?.is_in_cycle);
+    });
+    const validIds = new Set(filteredNodes.map((n: any) => String(n.id)));
+    filteredEdges = allEdges.filter((e: any) => validIds.has(String(e.source)) && validIds.has(String(e.target)));
+  } else if (activeFilter === 'SAFE') {
+    filteredNodes = allNodes.filter((n: any) => {
+      const rLevel = String(n.data?.risk_level || '').toUpperCase();
+      const rScore = Number(n.data?.risk_score || 0);
+      const isRedlined = Boolean(n.data?.selected_redline && n.data?.selected_redline !== 'ORIGINAL');
+      return rLevel === 'SAFE' || rLevel === 'LOW' || rScore < 40 || isRedlined;
+    });
+    if (filteredNodes.length === 0 && allNodes.length > 0) {
+      filteredNodes = allNodes.filter((n: any) => !Boolean(n.data?.is_in_cycle));
+    }
+    const validIds = new Set(filteredNodes.map((n: any) => String(n.id)));
+    filteredEdges = allEdges.filter((e: any) => validIds.has(String(e.source)) && validIds.has(String(e.target)));
+  } else if (activeFilter === 'DOMINO_CHAIN') {
     const rawDominoList = topology.domino_chain && topology.domino_chain.length > 0
       ? topology.domino_chain
-      : ['3.1', '6.1', '14.2'];
-    const dominoSet = new Set(rawDominoList.map(String));
+      : ['3.1', 'Annex B.4', '14.2'];
+    const dominoSet = new Set(rawDominoList.map((x: any) => String(x).toLowerCase()));
 
-    const matchedNodes = (topology.nodes || []).filter((n: any) =>
-      dominoSet.has(String(n.id)) ||
-      dominoSet.has(String(n.data?.clause_number))
+    filteredNodes = allNodes.filter((n: any) => {
+      const cNum = String(n.data?.clause_number || n.id).toLowerCase();
+      return dominoSet.has(cNum) || Boolean(n.data?.is_in_cycle);
+    });
+    if (filteredNodes.length === 0 && allNodes.length > 0) {
+      filteredNodes = allNodes.slice(0, 3);
+    }
+    const dominoNodeIds = new Set(filteredNodes.map((n: any) => String(n.id)));
+    filteredEdges = allEdges.filter((e: any) =>
+      (dominoNodeIds.has(String(e.source)) && dominoNodeIds.has(String(e.target))) || e.data?.is_in_cycle || e.animated
     );
-    const finalDominoNodes = matchedNodes.length > 0 ? matchedNodes : (topology.nodes || []).slice(0, 3);
-    const dominoNodeIds = new Set(finalDominoNodes.map((n: any) => String(n.id)));
-
-    displayTopology = {
-      ...topology,
-      nodes: finalDominoNodes,
-      edges: (topology.edges || []).filter((e: any) =>
-        dominoNodeIds.has(String(e.source)) && dominoNodeIds.has(String(e.target))
-      ),
-    };
   }
 
-  if (severityFilter !== 'ALL') {
-    displayTopology = {
-      ...displayTopology,
-      nodes: (displayTopology.nodes || []).filter((n: any) => n.data?.risk_level === severityFilter),
-    };
-  }
+  const displayTopology = {
+    ...topology,
+    nodes: filteredNodes,
+    edges: filteredEdges,
+  };
 
   const handleNodeClick = (clauseNumber: string) => {
     const matched = contract.clauses?.find(
@@ -141,7 +140,7 @@ export default function TopologyPage() {
 
   return (
     <div className="relative min-h-screen pt-8 pb-32 px-4 sm:px-6 max-w-[1600px] mx-auto z-20 font-sans">
-      {/* Top Header - Zero index numbers */}
+      {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-zinc-200 dark:border-zinc-800">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -158,7 +157,7 @@ export default function TopologyPage() {
           </p>
         </div>
 
-        {/* Global Action Links */}
+        {/* Global Action Links - Duplicate navigation removed per specification */}
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => openVaultForContract(contractId)}
@@ -167,56 +166,36 @@ export default function TopologyPage() {
             <FolderLock className="w-3.5 h-3.5 text-rose-500" />
             <span>Document Vault ({docFindings.length})</span>
           </button>
-          <Link
-            href={`/arena/${contractId}`}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 text-xs font-semibold border border-zinc-300 dark:border-zinc-700 transition-colors shadow-sm"
-          >
-            <span>War-Room</span>
-          </Link>
-          <Link
-            href={`/simulator/${contractId}`}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black text-xs font-bold transition-all shadow-md"
-          >
-            <span>Financial Simulator</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
         </div>
       </div>
 
-      {/* Filter Toolbar */}
+      {/* Truly Dynamic Filter Toolbar */}
       <div className="glass-panel rounded-xl p-3 mb-6 border border-zinc-200 dark:border-zinc-700/60 shadow-md flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2">
-          <span className="text-zinc-500 uppercase text-[10px] font-mono">ISOLATION:</span>
-          {(['ALL', 'CYCLES', 'DOMINO'] as const).map((mode) => (
+          <span className="text-zinc-500 uppercase text-[10px] font-mono font-semibold">DYNAMIC FILTER:</span>
+          {(['ALL', 'HIGH', 'SAFE', 'DOMINO_CHAIN'] as const).map((mode) => (
             <button
               key={mode}
-              onClick={() => setViewMode(mode)}
-              className={`px-3 py-1 rounded-md text-xs font-bold transition-all ${
-                viewMode === mode
-                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-sm'
+              onClick={() => setActiveFilter(mode)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm ${
+                activeFilter === mode
+                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-md'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
               }`}
             >
-              {mode === 'ALL' ? 'ALL NODES' : mode === 'CYCLES' ? 'CIRCULAR CYCLES' : 'DOMINO CHAIN'}
+              {mode === 'ALL'
+                ? 'ALL CLAUSES'
+                : mode === 'HIGH'
+                ? 'HIGH / CRITICAL RISK'
+                : mode === 'SAFE'
+                ? 'SAFE / REDLINED'
+                : 'DOMINO CHAIN (DEADLOCK)'}
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-zinc-500 uppercase text-[10px] font-mono">SEVERITY:</span>
-          {['ALL', 'CRITICAL', 'HIGH', 'SAFE'].map((sev) => (
-            <button
-              key={sev}
-              onClick={() => setSeverityFilter(sev)}
-              className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
-                severityFilter === sev
-                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
-              }`}
-            >
-              {sev}
-            </button>
-          ))}
+        <div className="text-[11px] font-mono text-zinc-500 font-semibold">
+          Active Nodes: <span className="text-zinc-950 dark:text-zinc-100 font-bold">{displayTopology.nodes.length}</span> / {allNodes.length} · Edges: <span className="text-zinc-950 dark:text-zinc-100 font-bold">{displayTopology.edges.length}</span>
         </div>
       </div>
 
@@ -225,6 +204,7 @@ export default function TopologyPage() {
         {/* Graph Canvas */}
         <div className="lg:col-span-8 glass-panel rounded-xl p-2 bracket-card border border-zinc-200 dark:border-zinc-700/60 shadow-xl overflow-hidden h-[76vh]">
           <TrapGraphFlow
+            key={`trap-graph-${activeFilter}-${displayTopology.nodes.length}`}
             topology={displayTopology}
             onNodeClick={handleNodeClick}
           />

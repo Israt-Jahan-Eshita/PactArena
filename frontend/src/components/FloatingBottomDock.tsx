@@ -4,36 +4,47 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
-  Sun, 
-  Moon, 
   ShieldCheck, 
   FolderLock, 
-  Sparkles 
+  Users, 
+  Shield
 } from 'lucide-react';
-import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import { useVault } from '@/context/VaultContext';
+import DealRoomAccessModal from '@/components/DealRoomAccessModal';
 
 interface FloatingBottomDockProps {
-  onOpenCompliance: () => void;
+  onOpenCompliance?: () => void;
   onOpenMcp?: () => void;
   activeContractId?: string;
 }
 
 export default function FloatingBottomDock({
-  onOpenCompliance,
-  activeContractId = 'demo-us-saas-msa',
+  activeContractId,
 }: FloatingBottomDockProps) {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useTheme();
   const { user, demoSwitch } = useAuth();
   const { findings, openVaultForContract, activeVaultContractId } = useVault();
 
   const [isLifted, setIsLifted] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const [isDealRoomOpen, setIsDealRoomOpen] = useState(false);
 
-  const docId = activeContractId || activeVaultContractId || 'demo-us-saas-msa';
+  // Extract dynamic contract ID from URL path if inside contract sub-routes
+  const pathSegments = (pathname || '').split('/').filter(Boolean);
+  let pathContractId: string | null = null;
+  if (pathSegments.length >= 2 && ['contracts', 'arena', 'topology', 'simulator', 'obligations'].includes(pathSegments[0])) {
+    pathContractId = pathSegments[1];
+  }
+
+  const docId = pathContractId || activeContractId || activeVaultContractId || 'demo-us-saas-msa';
   const docFindings = findings.filter((f) => f.contractId === docId);
+
+  const isContractRoute = pathname.includes('/arena/') || 
+                          pathname.includes('/topology/') || 
+                          pathname.includes('/simulator/') || 
+                          pathname.includes('/obligations/') || 
+                          pathname.includes('/contracts/');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -56,21 +67,26 @@ export default function FloatingBottomDock({
     setSwitching(false);
   };
 
-  // User instruction: NO numbers (1, 2, 3...), clean sans font
-  const navLinks = [
-    { label: 'INTRO', href: '/' },
-    { label: 'HUB', href: '/hub' },
+  // Dedicated Contract Sub-route Switcher inside Contract routes
+  const contractSubRoutes = [
+    { label: 'OVERVIEW', href: `/contracts/${docId}` },
     { label: 'WAR-ROOM', href: `/arena/${docId}` },
     { label: 'TOPOLOGY', href: `/topology/${docId}` },
     { label: 'SIMULATOR', href: `/simulator/${docId}` },
     { label: 'OBLIGATIONS', href: `/obligations/${docId}` },
-    { label: 'RULES', href: '/admin' },
-    { label: 'PROFILE', href: '/profile' },
   ];
+
+  // Only show Floating Bottom Dock inside Contract Analysis views
+  if (!isContractRoute) {
+    return null;
+  }
 
   return (
     <div
-      className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 ease-out max-w-[96vw] ${
+      data-floating-dock="true"
+      className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-30 transition-all duration-300 ease-out max-w-[96vw] ${
+        isDealRoomOpen ? 'opacity-0 pointer-events-none' : ''
+      } ${
         isLifted
           ? '-translate-y-2.5 scale-[1.012] backdrop-blur-2xl'
           : 'translate-y-0 scale-100 backdrop-blur-md'
@@ -83,12 +99,10 @@ export default function FloatingBottomDock({
           boxShadow: isLifted ? '0 16px 36px rgba(0,0,0,0.2)' : 'var(--neu-shadow)'
         }}
       >
-        {/* Navigation Links without numbers */}
+        {/* Contract Sub-Route Switcher (Strictly No Global App Links) */}
         <div className="flex items-center gap-1 shrink-0 font-medium">
-          {navLinks.map((link) => {
-            const isActive = link.href === '/' 
-              ? pathname === '/' 
-              : pathname.startsWith(link.href.split('/')[1] ? `/${link.href.split('/')[1]}` : '---');
+          {contractSubRoutes.map((link) => {
+            const isActive = pathname.startsWith(link.href.split('?')[0]);
 
             return (
               <Link
@@ -104,12 +118,22 @@ export default function FloatingBottomDock({
               </Link>
             );
           })}
+
+          {/* Deal-Room Access & Audit Diff Trigger Pill */}
+          <button
+            onClick={() => setIsDealRoomOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 transition-colors text-xs font-semibold shadow-sm shrink-0"
+            title="Open Virtual Deal-Room Access & Transparent Audit Diff"
+          >
+            <Users className="w-3.5 h-3.5 text-zinc-800 dark:text-zinc-200" />
+            <span>DEAL-ROOM</span>
+          </button>
         </div>
 
         {/* Vertical divider */}
         <div className="h-4 w-[1px] bg-zinc-300 dark:bg-zinc-700/60 mx-1 shrink-0" />
 
-        {/* Quick Action Pills */}
+        {/* Contract Scoped Tools (Strictly No Duplicate Global Theme/Compliance) */}
         <div className="flex items-center gap-1.5 shrink-0 font-medium">
           {/* Pop-up Evidence Vault Pill */}
           <button
@@ -140,37 +164,15 @@ export default function FloatingBottomDock({
             <ShieldCheck className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
             <span>{user?.role === 'SUPER_ADMIN' ? 'ADMIN' : 'USER'}</span>
           </button>
-
-          {/* Compliance Modal Trigger */}
-          <button
-            onClick={onOpenCompliance}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 transition-colors text-xs shadow-sm"
-            title="View Hackathon Compliance Documentation"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
-            <span className="hidden md:inline">COMPLIANCE</span>
-          </button>
-
-          {/* B&W Theme Toggle Button with text */}
-          <button
-            onClick={toggleTheme}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 transition-colors text-xs shadow-sm font-semibold"
-            title={`Switch to ${theme === 'dark' ? 'Light Warm Paper' : 'Dark Obsidian Carbon'}`}
-          >
-            {theme === 'dark' ? (
-              <>
-                <Sun className="w-3.5 h-3.5 text-amber-300" />
-                <span>LIGHT</span>
-              </>
-            ) : (
-              <>
-                <Moon className="w-3.5 h-3.5 text-zinc-700" />
-                <span>DARK</span>
-              </>
-            )}
-          </button>
         </div>
       </div>
+
+      {/* Contract-Scoped Deal-Room Access & Transparent Audit Diff Modal */}
+      <DealRoomAccessModal
+        isOpen={isDealRoomOpen}
+        onClose={() => setIsDealRoomOpen(false)}
+        contractId={docId}
+      />
     </div>
   );
 }

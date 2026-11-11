@@ -24,3 +24,5 @@ class Contract(Base):
     graph_edges = relationship("ClauseGraphEdge", back_populates="contract", cascade="all, delete-orphan")
     obligations = relationship("ContractObligation", back_populates="contract", cascade="all, delete-orphan")
     mcp_logs = relationship("MCPExecutionLog", back_populates="contract", cascade="all, delete-orphan")
+    deal_members = relationship("ContractMember", back_populates="contract", cascade="all, delete-orphan")
+    audit_diff_logs = relationship("AuditDiffLog", back_populates="contract", cascade="all, delete-orphan", order_by="AuditDiffLog.timestamp.desc()")

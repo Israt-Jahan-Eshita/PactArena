@@ -91,7 +91,7 @@ export default function SimulatorPage() {
           </p>
         </div>
 
-        {/* Global Action Links */}
+        {/* Global Action Links - Duplicate navigation links removed per specification */}
         <div className="flex items-center gap-2.5">
           <button
             onClick={handleSaveSnapshotToVault}
@@ -107,19 +107,6 @@ export default function SimulatorPage() {
             <FolderLock className="w-3.5 h-3.5 text-rose-500" />
             <span>Document Vault ({docFindings.length})</span>
           </button>
-          <Link
-            href={`/arena/${contractId}`}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 text-xs font-semibold border border-zinc-300 dark:border-zinc-700 transition-colors shadow-sm"
-          >
-            <span>War-Room</span>
-          </Link>
-          <Link
-            href={`/topology/${contractId}`}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black text-xs font-bold transition-all shadow-md"
-          >
-            <span>View Topology</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
         </div>
       </div>
 

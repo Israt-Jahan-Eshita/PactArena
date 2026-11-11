@@ -206,3 +206,21 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-secondary);
 }
+
+/* Fullscreen Modal Isolation - Completely suppress background UI and elements when any modal or drawer is active */
+body.modal-backdrop-open nav,
+body.modal-backdrop-open aside[data-disclaimer-banner],
+body.modal-backdrop-open [data-floating-dock] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+  transition: opacity 0.15s ease-out;
+}
+
+body.modal-backdrop-open {
+  overflow: hidden !important;
+}
+
+html.modal-backdrop-open {
+  overflow: hidden !important;
+}

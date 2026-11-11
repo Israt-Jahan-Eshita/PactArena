@@ -47,7 +47,7 @@ export default function RootLayout({
               />
 
               {/* Main Viewport */}
-              <main className="flex-1 w-full relative z-10">
+              <main className="flex-1 w-full relative">
                 {children}
               </main>
 

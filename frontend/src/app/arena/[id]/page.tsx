@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { 
@@ -34,6 +34,16 @@ export default function ArenaPage() {
   // Redline state
   const [applyingRedline, setApplyingRedline] = useState<string | null>(null);
 
+  // Dynamic debate & persistence state
+  const [savedDebatesMap, setSavedDebatesMap] = useState<Record<string, boolean>>({});
+  const [isSavingDebate, setIsSavingDebate] = useState(false);
+  const [autoGeneratingMap, setAutoGeneratingMap] = useState<Record<string, boolean>>({});
+  const [currentLanguage, setCurrentLanguage] = useState<string>('en');
+  const generatingClauseRef = useRef<string | null>(null);
+
+  const clauses = contract?.clauses || [];
+  const selectedClause = clauses.find((c: any) => c.id === selectedClauseId) || clauses[0];
+
   useEffect(() => {
     setActiveVaultContractId(contractId);
     const fetchContract = async () => {
@@ -53,31 +63,143 @@ export default function ArenaPage() {
     fetchContract();
   }, [contractId]);
 
-  if (loading || !contract) {
-    return (
-      <div className="min-h-screen flex items-center justify-center font-sans text-xs text-zinc-500 dark:text-zinc-400">
-        Loading 3-Agent Adversarial War-Room...
-      </div>
-    );
-  }
+  const handleDebateGenerated = (clauseId: string, newDebate: any, newOptions: any) => {
+    if (!clauseId || !contract) return;
+    const currentClauses = contract.clauses || [];
+    const updatedClauses = currentClauses.map((c: any) => {
+      if (c.id === clauseId) {
+        return {
+          ...c,
+          agent_debate: newDebate,
+          agent_debate_json: typeof newDebate === 'string' ? newDebate : JSON.stringify(newDebate),
+          redline_options: newOptions,
+          redline_options_json: typeof newOptions === 'string' ? newOptions : JSON.stringify(newOptions),
+        };
+      }
+      return c;
+    });
 
-  const clauses = contract.clauses || [];
-  const selectedClause = clauses.find((c: any) => c.id === selectedClauseId) || clauses[0];
+    setContract({
+      ...contract,
+      clauses: updatedClauses,
+    });
 
-  const filteredClauses = clauses.filter((c: any) => {
-    const matchesSearch =
-      searchQuery === '' ||
-      c.clause_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.cuad_category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.original_text.toLowerCase().includes(searchQuery.toLowerCase());
+    setSavedDebatesMap((prev) => ({
+      ...prev,
+      [clauseId]: false,
+    }));
+  };
 
-    const matchesSeverity = severityFilter === 'ALL' || c.risk_level === severityFilter;
+  const handleSaveDebate = async (clauseId: string) => {
+    const targetClause = clauses.find((c: any) => c.id === clauseId);
+    if (!targetClause) return;
 
-    return matchesSearch && matchesSeverity;
-  });
+    try {
+      setIsSavingDebate(true);
+      await api.patch(`/api/contracts/${contractId}/clauses/${clauseId}/debate`, {
+        agent_debate: targetClause.agent_debate,
+        redline_options: targetClause.redline_options,
+      });
+
+      setSavedDebatesMap((prev) => ({
+        ...prev,
+        [clauseId]: true,
+      }));
+    } catch (err) {
+      console.error('Failed to commit debate to database:', err);
+    } finally {
+      setIsSavingDebate(false);
+    }
+  };
+
+  const fetchLiveDebateForClause = async (targetClause: any, lang: string = currentLanguage) => {
+    if (!targetClause?.id) return;
+    setAutoGeneratingMap((prev) => ({ ...prev, [targetClause.id]: true }));
+
+    try {
+      let res;
+      try {
+        res = await api.post('/api/groq/debate', {
+          clauseNumber: targetClause.clause_number,
+          clauseText: targetClause.original_text,
+          category: targetClause.cuad_category,
+          riskLevel: targetClause.risk_level,
+          riskScore: targetClause.risk_score || 65,
+          matchedRule: targetClause.matched_rule?.rule_code,
+          graphCycleInfo: targetClause.graph_cycle_info,
+          slaTelemetryInfo: targetClause.sla_telemetry_info,
+          language: lang,
+        });
+      } catch {
+        res = await fetch('/api/groq/debate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            clauseNumber: targetClause.clause_number,
+            clauseText: targetClause.original_text,
+            category: targetClause.cuad_category,
+            riskLevel: targetClause.risk_level,
+            riskScore: targetClause.risk_score || 65,
+            matchedRule: targetClause.matched_rule?.rule_code,
+            graphCycleInfo: targetClause.graph_cycle_info,
+            slaTelemetryInfo: targetClause.sla_telemetry_info,
+            language: lang,
+          }),
+        }).then(r => r.json());
+      }
+
+      const debate = res?.data?.debate || res?.debate;
+      const options = res?.data?.options || res?.options;
+      if (debate) {
+        handleDebateGenerated(targetClause.id, debate, options);
+        // Automatically persist live generated AI debate & redlines to PostgreSQL
+        api.patch(`/api/contracts/${contractId}/clauses/${targetClause.id}/debate`, {
+          agent_debate: debate,
+          redline_options: options,
+        }).catch((err) => console.warn('Background auto-save debate error:', err));
+
+        setSavedDebatesMap((prev) => ({
+          ...prev,
+          [targetClause.id]: true,
+        }));
+      }
+    } catch (err) {
+      console.warn('Live Groq generation error:', err);
+    } finally {
+      setAutoGeneratingMap((prev) => ({ ...prev, [targetClause.id]: false }));
+    }
+  };
+
+  // Auto-generate dynamic Groq debate on load / clause selection if not saved
+  useEffect(() => {
+    if (!selectedClause?.id) return;
+    const isExplicitlySaved = savedDebatesMap[selectedClause.id] || selectedClause.is_saved;
+
+    if (!isExplicitlySaved && !selectedClause.agent_debate && generatingClauseRef.current !== selectedClause.id) {
+      generatingClauseRef.current = selectedClause.id;
+      fetchLiveDebateForClause(selectedClause, currentLanguage);
+    }
+  }, [selectedClause?.id, contractId, savedDebatesMap]);
+
+  const handleClauseClick = (clauseId: string) => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSelectedClauseId(clauseId);
+    const target = clauses.find((c: any) => c.id === clauseId);
+    if (target) {
+      const isAlreadyCached = savedDebatesMap[clauseId] || target.is_saved || Boolean(target.agent_debate);
+      if (isAlreadyCached && target.agent_debate) {
+        // Loaded instantly from cache without extra Groq API calls
+        return;
+      }
+      generatingClauseRef.current = clauseId;
+      fetchLiveDebateForClause(target, currentLanguage);
+    }
+  };
 
   const handleApplyRedline = async (optionKey: 'AGGRESSIVE' | 'BALANCED' | 'FALLBACK') => {
-    if (!selectedClause) return;
+    if (!selectedClause || !contract) return;
     try {
       setApplyingRedline(optionKey);
       const res = await api.patch(`/api/contracts/${contractId}/clauses/${selectedClause.id}/redline`, {
@@ -85,8 +207,7 @@ export default function ArenaPage() {
         option: optionKey,
       });
 
-      // Update local contract state
-      const updatedClauses = clauses.map((c: any) => {
+      const updatedClauses = (contract.clauses || []).map((c: any) => {
         if (c.id === selectedClause.id) {
           return {
             ...c,
@@ -109,6 +230,27 @@ export default function ArenaPage() {
   };
 
   const docFindings = findings.filter((f) => f.contractId === contractId);
+
+  // Safe early return placed strictly after all React Hooks
+  if (loading || !contract) {
+    return (
+      <div className="min-h-screen flex items-center justify-center font-sans text-xs text-zinc-500 dark:text-zinc-400">
+        Loading 3-Agent Adversarial War-Room...
+      </div>
+    );
+  }
+
+  const filteredClauses = clauses.filter((c: any) => {
+    const matchesSearch =
+      searchQuery === '' ||
+      c.clause_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.cuad_category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.original_text.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesSeverity = severityFilter === 'ALL' || c.risk_level === severityFilter;
+
+    return matchesSearch && matchesSeverity;
+  });
 
   // Safe extraction helper to prevent "[object Object]" React Child crash
   const getOptionText = (opt: any, fallback: string) => {
@@ -194,13 +336,6 @@ export default function ArenaPage() {
             <FolderLock className="w-3.5 h-3.5 text-rose-500" />
             <span>Document Vault ({docFindings.length})</span>
           </button>
-          <Link
-            href={`/topology/${contractId}`}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black text-xs font-bold transition-all shadow-md"
-          >
-            <span>View Topology</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
         </div>
       </div>
 
@@ -249,7 +384,7 @@ export default function ArenaPage() {
               return (
                 <div
                   key={cl.id}
-                  onClick={() => setSelectedClauseId(cl.id)}
+                  onClick={() => handleClauseClick(cl.id)}
                   className={`p-3 rounded-lg cursor-pointer transition-all text-left ${
                     isSelected
                       ? 'border-2 border-black dark:border-white bg-zinc-100 dark:bg-zinc-900 shadow-md ring-1 ring-black/10'
@@ -299,9 +434,27 @@ export default function ArenaPage() {
         <div className="lg:col-span-5 h-[82vh]">
           <LiveAgentVoiceChat
             contractId={contractId}
+            clauseId={selectedClause?.id}
             clauseNumber={selectedClause?.clause_number}
             clauseCategory={selectedClause?.cuad_category}
+            clauseText={selectedClause?.original_text}
+            riskLevel={selectedClause?.risk_level}
+            agentDebate={selectedClause?.agent_debate}
             agentDebateJson={selectedClause?.agent_debate_json}
+            isSaved={Boolean(savedDebatesMap[selectedClause?.id])}
+            onDebateGenerated={(newDebate, newOptions) =>
+              handleDebateGenerated(selectedClause?.id, newDebate, newOptions)
+            }
+            onSaveDebate={() => handleSaveDebate(selectedClause?.id)}
+            isSaving={isSavingDebate}
+            isAutoGenerating={Boolean(autoGeneratingMap[selectedClause?.id])}
+            currentLanguage={currentLanguage}
+            onLanguageChange={(lang) => {
+              setCurrentLanguage(lang);
+              if (selectedClause) {
+                fetchLiveDebateForClause(selectedClause, lang);
+              }
+            }}
           />
         </div>
 
@@ -323,12 +476,25 @@ export default function ArenaPage() {
             {/* 3 Redline Option Cards */}
             <div className="space-y-3">
               {/* Option A: Aggressive */}
-              <div className="p-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors shadow-sm">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-bold text-zinc-950 dark:text-zinc-100">Option A: Aggressive</span>
-                  <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-medium">
-                    {redlineOptions.aggressive.acceptance_prob}% Acceptance
+              <div className={`p-3.5 rounded-lg border transition-colors shadow-sm ${
+                selectedClause?.selected_redline === 'AGGRESSIVE'
+                  ? 'border-2 border-black dark:border-white bg-zinc-50 dark:bg-zinc-900 ring-1 ring-black/10'
+                  : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600'
+              }`}>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-xs font-bold text-zinc-950 dark:text-zinc-100 shrink-0">
+                    Option A: Aggressive
                   </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {selectedClause?.selected_redline === 'AGGRESSIVE' && (
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-black text-white dark:bg-white dark:text-black font-bold">
+                        APPLIED
+                      </span>
+                    )}
+                    <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-medium">
+                      {redlineOptions.aggressive.acceptance_prob}% Acceptance
+                    </span>
+                  </div>
                 </div>
                 <p className="text-[11px] text-zinc-700 dark:text-zinc-300 leading-relaxed mb-3 font-sans font-normal">
                   {redlineOptions.aggressive.text}
@@ -336,21 +502,36 @@ export default function ArenaPage() {
                 <button
                   onClick={() => handleApplyRedline('AGGRESSIVE')}
                   disabled={applyingRedline !== null}
-                  className="w-full py-1.5 px-3 rounded bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 text-xs font-semibold border border-zinc-300 dark:border-zinc-700 transition-colors"
+                  className={`w-full py-1.5 px-3 rounded text-xs font-semibold border transition-colors ${
+                    selectedClause?.selected_redline === 'AGGRESSIVE'
+                      ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold'
+                      : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700'
+                  }`}
                 >
-                  {applyingRedline === 'AGGRESSIVE' ? 'Applying...' : 'Apply Aggressive'}
+                  {applyingRedline === 'AGGRESSIVE' ? 'Applying...' : selectedClause?.selected_redline === 'AGGRESSIVE' ? 'Active Protection' : 'Apply Aggressive'}
                 </button>
               </div>
 
-              {/* Option B: Balanced Win-Win [Recommended - ACTIVE ADMIN MODE STYLE] */}
-              <div className="p-3.5 rounded-lg border-2 border-black dark:border-white bg-zinc-50 dark:bg-zinc-900 shadow-md">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-black text-zinc-950 dark:text-white">
+              {/* Option B: Balanced Win-Win [Recommended] */}
+              <div className={`p-3.5 rounded-lg border-2 shadow-md ${
+                selectedClause?.selected_redline === 'BALANCED'
+                  ? 'border-black dark:border-white bg-zinc-100 dark:bg-zinc-900 ring-2 ring-black/10 dark:ring-white/10'
+                  : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900'
+              }`}>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-xs font-black text-zinc-950 dark:text-white shrink-0">
                     Option B: Balanced Win-Win
                   </span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black text-white dark:bg-white dark:text-black font-bold">
-                    {redlineOptions.balanced.acceptance_prob}% ACCEPT
-                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {selectedClause?.selected_redline === 'BALANCED' && (
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold tracking-wider">
+                        APPLIED
+                      </span>
+                    )}
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black text-white dark:bg-white dark:text-black font-bold">
+                      {redlineOptions.balanced.acceptance_prob}% ACCEPT
+                    </span>
+                  </div>
                 </div>
                 <p className="text-[11px] text-zinc-900 dark:text-zinc-100 leading-relaxed mb-3 font-sans font-medium">
                   {redlineOptions.balanced.text}
@@ -358,19 +539,36 @@ export default function ArenaPage() {
                 <button
                   onClick={() => handleApplyRedline('BALANCED')}
                   disabled={applyingRedline !== null}
-                  className="w-full py-2 px-3 rounded bg-black hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-bold text-xs transition-all shadow-md"
+                  className={`w-full py-2 px-3 rounded font-bold text-xs transition-all shadow-md ${
+                    selectedClause?.selected_redline === 'BALANCED'
+                      ? 'bg-black text-white dark:bg-white dark:text-black ring-1 ring-white/20'
+                      : 'bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black'
+                  }`}
                 >
-                  {applyingRedline === 'BALANCED' ? 'Recalculating Risk...' : 'Apply Balanced (Recommended)'}
+                  {applyingRedline === 'BALANCED' ? 'Recalculating Risk...' : selectedClause?.selected_redline === 'BALANCED' ? 'Active Protection (Recommended)' : 'Apply Balanced (Recommended)'}
                 </button>
               </div>
 
               {/* Option C: Safe Fallback */}
-              <div className="p-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors shadow-sm">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-bold text-zinc-950 dark:text-zinc-100">Option C: Safe Fallback</span>
-                  <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-medium">
-                    {redlineOptions.fallback.acceptance_prob}% Acceptance
+              <div className={`p-3.5 rounded-lg border transition-colors shadow-sm ${
+                selectedClause?.selected_redline === 'FALLBACK'
+                  ? 'border-2 border-black dark:border-white bg-zinc-50 dark:bg-zinc-900 ring-1 ring-black/10'
+                  : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600'
+              }`}>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-xs font-bold text-zinc-950 dark:text-zinc-100 shrink-0">
+                    Option C: Safe Fallback
                   </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {selectedClause?.selected_redline === 'FALLBACK' && (
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-black text-white dark:bg-white dark:text-black font-bold">
+                        APPLIED
+                      </span>
+                    )}
+                    <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-medium">
+                      {redlineOptions.fallback.acceptance_prob}% Acceptance
+                    </span>
+                  </div>
                 </div>
                 <p className="text-[11px] text-zinc-700 dark:text-zinc-300 leading-relaxed mb-3 font-sans font-normal">
                   {redlineOptions.fallback.text}
@@ -378,9 +576,13 @@ export default function ArenaPage() {
                 <button
                   onClick={() => handleApplyRedline('FALLBACK')}
                   disabled={applyingRedline !== null}
-                  className="w-full py-1.5 px-3 rounded bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 text-xs font-semibold border border-zinc-300 dark:border-zinc-700 transition-colors"
+                  className={`w-full py-1.5 px-3 rounded text-xs font-semibold border transition-colors ${
+                    selectedClause?.selected_redline === 'FALLBACK'
+                      ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold'
+                      : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700'
+                  }`}
                 >
-                  {applyingRedline === 'FALLBACK' ? 'Applying...' : 'Apply Fallback'}
+                  {applyingRedline === 'FALLBACK' ? 'Applying...' : selectedClause?.selected_redline === 'FALLBACK' ? 'Active Protection' : 'Apply Fallback'}
                 </button>
               </div>
             </div>

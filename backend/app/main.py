@@ -33,6 +33,34 @@ app.include_router(admin.router)
 app.include_router(mcp.router)
 app.include_router(contracts.router)
 
+from pydantic import BaseModel
+from typing import Optional, Dict, Any
+from app.services.agent_warroom import run_3_agent_warroom_debate
+
+class GroqDebateRequest(BaseModel):
+    clauseNumber: Optional[str] = "1.0"
+    clauseText: Optional[str] = ""
+    category: Optional[str] = "General"
+    riskLevel: Optional[str] = "HIGH"
+    language: Optional[str] = "en"
+
+@app.post("/api/groq/debate")
+def groq_live_debate_endpoint(payload: GroqDebateRequest):
+    """Direct live Groq 3-Agent Adversarial Debate Endpoint with Multilingual Bullet-Points."""
+    res = run_3_agent_warroom_debate(
+        clause_number=payload.clauseNumber or "1.0",
+        clause_text=payload.clauseText or "",
+        category=payload.category or "General",
+        risk_level=payload.riskLevel or "HIGH",
+        language=payload.language or "en"
+    )
+    return {
+        "success": True,
+        "source": "groq_backend",
+        "debate": res.get("debate"),
+        "options": res.get("options")
+    }
+
 @app.get("/api/health")
 def health_check(db: Session = Depends(get_db)):
     db_status = "healthy"

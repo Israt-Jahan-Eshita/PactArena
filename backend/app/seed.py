@@ -11,6 +11,8 @@ from app.models.contract import Contract
 from app.models.clause import ContractClause
 from app.models.graph_edge import ClauseGraphEdge
 from app.models.obligation import ContractObligation
+from app.models.mcp_log import MCPExecutionLog
+from app.models.deal_room import ContractMember, AuditDiffLog
 from app.auth.security import get_password_hash
 
 logger = logging.getLogger(__name__)
@@ -164,6 +166,96 @@ def seed_database():
                         )
                         db.add(ob_obj)
                 logger.info(f"Seeded {len(contracts_data)} sample trap contracts.")
+
+        # 5. Seed Deal-Room Members and Audit Diff Logs for Contracts
+        all_contracts = db.query(Contract).all()
+        for contract in all_contracts:
+            mem_count = db.query(ContractMember).filter(ContractMember.contract_id == contract.id).count()
+            if mem_count == 0:
+                members = [
+                    ContractMember(
+                        contract_id=contract.id,
+                        user_email="demo@pactarena.ai",
+                        full_name="Demo Developer",
+                        deal_role="ASSIGNED_STAFF",
+                        status="ACTIVE"
+                    ),
+                    ContractMember(
+                        contract_id=contract.id,
+                        user_email="sarah.counsel@techcore.io",
+                        full_name="Sarah Jenkins (General Counsel)",
+                        deal_role="LEGAL_AUDITOR",
+                        status="ACTIVE"
+                    ),
+                    ContractMember(
+                        contract_id=contract.id,
+                        user_email="john.vance@enterprise-client.com",
+                        full_name="John Vance (Client VP of Engineering)",
+                        deal_role="CLIENT",
+                        status="ACTIVE"
+                    ),
+                    ContractMember(
+                        contract_id=contract.id,
+                        user_email="ex.vendor@legacy-partner.org",
+                        full_name="David Ross (Former Subcontractor)",
+                        deal_role="VENDOR",
+                        status="DISABLED"  # Soft-Disable demonstration
+                    )
+                ]
+                db.add_all(members)
+
+                init_diff = AuditDiffLog(
+                    contract_id=contract.id,
+                    actor_email="admin@pactarena.ai",
+                    actor_role="SUPER_ADMIN",
+                    action_type="ROOM_INITIALIZED",
+                    old_value=None,
+                    new_value="4 Members Provisioned",
+                    diff_summary="Deal-Room established under strict NDA & Ethical Wall isolation. 3 active members, 1 soft-disabled former vendor."
+                )
+                db.add(init_diff)
+
+            # Ensure 5 MCP Execution Logs per contract
+            mcp_count = db.query(MCPExecutionLog).filter(MCPExecutionLog.contract_id == contract.id).count()
+            if mcp_count == 0:
+                mcp_samples = [
+                    MCPExecutionLog(
+                        contract_id=contract.id,
+                        tool_name="lookup_cuad_playbook_rules",
+                        input_payload_json=json.dumps({"category": "Liquidated Damages", "playbook_type": "SAAS_VENDOR"}),
+                        output_payload_json=json.dumps({"matched_count": 3, "top_rule": "CUAD-14.2 (Liquidated Damages Trap)"}),
+                        execution_time_ms=3.4
+                    ),
+                    MCPExecutionLog(
+                        contract_id=contract.id,
+                        tool_name="check_engineering_sla_capacity",
+                        input_payload_json=json.dumps({"promised_resolution_hours": 4.0, "org": "TechCore Agency"}),
+                        output_payload_json=json.dumps({"breach_probability_pct": 82.4, "verdict": "HIGH_RISK_BREACH_IMMINENT"}),
+                        execution_time_ms=4.1
+                    ),
+                    MCPExecutionLog(
+                        contract_id=contract.id,
+                        tool_name="analyze_clause_dependency_graph",
+                        input_payload_json=json.dumps({"contract_id": contract.id, "engine": "NetworkX DAG"}),
+                        output_payload_json=json.dumps({"circular_deadlock": True, "detected_cycles": [["3.1", "Annex B.4", "14.2"]]}),
+                        execution_time_ms=5.9
+                    ),
+                    MCPExecutionLog(
+                        contract_id=contract.id,
+                        tool_name="simulate_financial_exposure_curve",
+                        input_payload_json=json.dumps({"contract_value": 150000, "delay_days": 14, "scope_creep_pct": 0.15}),
+                        output_payload_json=json.dumps({"deterministic_e_worst": 67500, "p50_var": 54200, "risk_reduction_pct": 51.6}),
+                        execution_time_ms=7.8
+                    ),
+                    MCPExecutionLog(
+                        contract_id=contract.id,
+                        tool_name="generate_obligations_schedule",
+                        input_payload_json=json.dumps({"contract_id": contract.id, "format": "RFC-5545"}),
+                        output_payload_json=json.dumps({"total_obligations": 5, "calendar_sync": "SUCCESS"}),
+                        execution_time_ms=2.7
+                    )
+                ]
+                db.add_all(mcp_samples)
 
         db.commit()
         print("SEEDING_COMPLETED_SUCCESSFULLY")

@@ -11,7 +11,13 @@ import {
   Legend,
 } from 'recharts';
 import { Activity, Sliders, TrendingDown, RefreshCw } from 'lucide-react';
-import { calculateWorstCaseExposure, generateExposureCurve, ContractParams, SimulationInputs } from '@/lib/mathEngine';
+import { 
+  calculateWorstCaseExposure, 
+  calculateRedlinedExposure,
+  generateDualExposureSeries, 
+  ContractParams, 
+  SimulationInputs 
+} from '@/lib/mathEngine';
 import { api } from '@/lib/api';
 import { useTheme } from '@/context/ThemeContext';
 
@@ -73,10 +79,18 @@ export default function FinancialSimulator({ contractId, baseParams }: Financial
     return calculateWorstCaseExposure(activeParams, simulationInputs);
   }, [activeParams, simulationInputs]);
 
-  // Chart data points (<1ms computation)
-  const chartPoints = useMemo(() => {
-    return generateExposureCurve(activeParams, simulationInputs);
+  const localERedlined = useMemo(() => {
+    return calculateRedlinedExposure(activeParams, simulationInputs);
   }, [activeParams, simulationInputs]);
+
+  // Synchronized Dual-Curve series (0 to 60 days, step 5) (<1ms computation)
+  const chartPoints = useMemo(() => {
+    return generateDualExposureSeries(activeParams, simulationInputs);
+  }, [activeParams, simulationInputs]);
+
+  // Current savings delta between curves
+  const dollarSavingsDelta = Math.max(0, localEWorst - localERedlined);
+  const savingsPct = localEWorst > 0 ? Math.round((dollarSavingsDelta / localEWorst) * 100) : 52;
 
   // 150ms Debounced Backend Monte Carlo Call
   useEffect(() => {
@@ -154,12 +168,19 @@ export default function FinancialSimulator({ contractId, baseParams }: Financial
 
       {/* Recharts 60 FPS Dual Exposure Curve */}
       <div className="glass-panel p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-2 shadow-sm">
-        <div className="flex items-center justify-between">
-          <span className="font-bold text-zinc-950 dark:text-zinc-100 text-xs flex items-center gap-1.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 font-bold text-zinc-950 dark:text-zinc-100 text-xs">
             <Activity className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
             <span>Interactive Financial Exposure Curve (E_worst vs Delay Days)</span>
-          </span>
-          <span className="font-mono text-[10px] text-zinc-500 font-semibold">Zero-Latency 60 FPS Canvas</span>
+          </div>
+
+          {/* Dynamic Dollar Savings Delta Badge */}
+          <div className="flex items-center gap-2">
+            <div className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-mono text-[11px] font-bold shadow-sm">
+              Protected Savings: <span className="underline">${dollarSavingsDelta.toLocaleString()}</span> (-{savingsPct}%)
+            </div>
+            <span className="font-mono text-[10px] text-zinc-500 font-semibold hidden md:inline">Zero-Latency 60 FPS</span>
+          </div>
         </div>
 
         <div className="h-56 w-full pt-2">
@@ -167,12 +188,12 @@ export default function FinancialSimulator({ contractId, baseParams }: Financial
             <AreaChart data={chartPoints} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="origGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#e11d48" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#e11d48" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#ef4444" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="#ef4444" stopOpacity={0.0} />
                 </linearGradient>
-                <linearGradient id="redlineGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={isDark ? '#f4f4f5' : '#18181b'} stopOpacity={0.4} />
-                  <stop offset="95%" stopColor={isDark ? '#f4f4f5' : '#18181b'} stopOpacity={0.0} />
+                <linearGradient id="greenGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
               <XAxis dataKey="day" stroke={isDark ? '#71717a' : '#a1a1aa'} fontSize={10} tickLine={false} />
@@ -193,24 +214,28 @@ export default function FinancialSimulator({ contractId, baseParams }: Financial
                 }}
                 formatter={(value: any) => [`$${Number(value).toLocaleString()}`, '']}
               />
-              <Legend verticalAlign="top" height={24} wrapperStyle={{ fontSize: '11px', fontWeight: 600 }} />
+              <Legend verticalAlign="top" height={26} wrapperStyle={{ fontSize: '11px', fontWeight: 700 }} />
+              {/* Curve 1: Red Uncapped Exposure */}
               <Area
                 type="monotone"
                 dataKey="original"
                 name="Original Uncapped Exposure"
-                stroke="#e11d48"
-                strokeWidth={2}
+                stroke="#ef4444"
+                strokeWidth={2.5}
                 fillOpacity={1}
                 fill="url(#origGrad)"
               />
+              {/* Curve 2: Dynamic Emerald Green Line (PactArena Protected) */}
               <Area
                 type="monotone"
-                dataKey="capped"
-                name="PactArena Balanced Cap"
-                stroke={isDark ? '#f4f4f5' : '#18181b'}
-                strokeWidth={2}
+                dataKey="redlined"
+                name="PactArena Protected Exposure"
+                stroke="#10b981"
+                strokeWidth={3}
+                dot={{ r: 3, fill: '#10b981', stroke: '#ffffff', strokeWidth: 1.5 }}
+                activeDot={{ r: 6, fill: '#10b981', stroke: '#ffffff', strokeWidth: 2 }}
                 fillOpacity={1}
-                fill="url(#redlineGrad)"
+                fill="url(#greenGrad)"
               />
             </AreaChart>
           </ResponsiveContainer>
