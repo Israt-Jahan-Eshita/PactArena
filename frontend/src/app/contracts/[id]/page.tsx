@@ -23,6 +23,7 @@ import {
   BookOpen
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import { useVault } from '@/context/VaultContext';
 import DealRoomAccessModal from '@/components/DealRoomAccessModal';
 import PdfDocumentViewerModal from '@/components/PdfDocumentViewerModal';
@@ -39,6 +40,8 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
   const [selectedDocName, setSelectedDocName] = useState<string>('');
   const [togglingMemberId, setTogglingMemberId] = useState<string | null>(null);
 
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'SUPER_ADMIN';
   const { openVaultForContract, findings } = useVault();
   const docFindings = findings.filter((f) => f.contractId === contractId);
 
@@ -289,15 +292,17 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
 
                     <button
                       onClick={() => handleToggleMember(m)}
-                      disabled={togglingMemberId === m.id}
+                      disabled={!isAdmin || togglingMemberId === m.id}
                       className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-bold transition-all border ${
-                        isActive
-                          ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800'
-                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800'
+                        !isAdmin
+                          ? 'opacity-40 cursor-not-allowed bg-zinc-100 text-zinc-400 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:border-zinc-700'
+                          : isActive
+                          ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800 cursor-pointer'
+                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800 cursor-pointer'
                       }`}
-                      title={isActive ? 'Soft-Disable member' : 'Reactivate member'}
+                      title={!isAdmin ? 'Super Admin privilege required to toggle access' : isActive ? 'Soft-Disable member' : 'Reactivate member'}
                     >
-                      {togglingMemberId === m.id ? '...' : isActive ? 'Disable' : 'Enable'}
+                      {togglingMemberId === m.id ? '...' : !isAdmin ? 'Admin Only' : isActive ? 'Disable' : 'Enable'}
                     </button>
                   </div>
                 </div>

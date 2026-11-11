@@ -210,61 +210,71 @@ export default function DealRoomAccessModal({
               Add client executives, assigned engineers, or external counsel. They will be granted Ethical Wall access to this specific contract under strict NDA.
             </p>
 
-            <form onSubmit={handleAddMember} className="space-y-3 pt-1">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="text-[10px] uppercase font-mono font-bold text-zinc-600 dark:text-zinc-400 block mb-1">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="e.g. client.exec@partner.com"
-                    value={newEmail}
-                    onChange={(e) => setNewEmail(e.target.value)}
-                    className="w-full p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-950 dark:text-zinc-100 focus:outline-none focus:border-black dark:focus:border-white shadow-sm"
-                  />
+            {isAdmin ? (
+              <form onSubmit={handleAddMember} className="space-y-3 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[10px] uppercase font-mono font-bold text-zinc-600 dark:text-zinc-400 block mb-1">
+                      Email Address *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="e.g. client.exec@partner.com"
+                      value={newEmail}
+                      onChange={(e) => setNewEmail(e.target.value)}
+                      className="w-full p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-950 dark:text-zinc-100 focus:outline-none focus:border-black dark:focus:border-white shadow-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase font-mono font-bold text-zinc-600 dark:text-zinc-400 block mb-1">
+                      Full Name &amp; Title
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. John Doe (Client VP)"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      className="w-full p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-950 dark:text-zinc-100 focus:outline-none focus:border-black dark:focus:border-white shadow-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase font-mono font-bold text-zinc-600 dark:text-zinc-400 block mb-1">
+                      Deal Role
+                    </label>
+                    <select
+                      value={newRole}
+                      onChange={(e) => setNewRole(e.target.value as any)}
+                      className="w-full p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs font-mono text-zinc-950 dark:text-zinc-100 focus:outline-none focus:border-black dark:focus:border-white shadow-sm font-semibold"
+                    >
+                      <option value="CLIENT">CLIENT (External Counterparty)</option>
+                      <option value="ASSIGNED_STAFF">ASSIGNED STAFF (Internal Team)</option>
+                      <option value="LEGAL_AUDITOR">LEGAL AUDITOR (Counsel)</option>
+                      <option value="VENDOR">VENDOR (Subcontractor)</option>
+                    </select>
+                  </div>
                 </div>
-                <div>
-                  <label className="text-[10px] uppercase font-mono font-bold text-zinc-600 dark:text-zinc-400 block mb-1">
-                    Full Name &amp; Title
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. John Doe (Client VP)"
-                    value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
-                    className="w-full p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-950 dark:text-zinc-100 focus:outline-none focus:border-black dark:focus:border-white shadow-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-mono font-bold text-zinc-600 dark:text-zinc-400 block mb-1">
-                    Deal Role
-                  </label>
-                  <select
-                    value={newRole}
-                    onChange={(e) => setNewRole(e.target.value as any)}
-                    className="w-full p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs font-mono text-zinc-950 dark:text-zinc-100 focus:outline-none focus:border-black dark:focus:border-white shadow-sm font-semibold"
-                  >
-                    <option value="CLIENT">CLIENT (External Counterparty)</option>
-                    <option value="ASSIGNED_STAFF">ASSIGNED STAFF (Internal Team)</option>
-                    <option value="LEGAL_AUDITOR">LEGAL AUDITOR (Counsel)</option>
-                    <option value="VENDOR">VENDOR (Subcontractor)</option>
-                  </select>
-                </div>
-              </div>
 
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <button
-                  type="submit"
-                  disabled={submittingMember || !newEmail.trim()}
-                  className="px-5 py-2 rounded-lg bg-zinc-950 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black font-bold text-xs shadow-md flex items-center gap-1.5 transition-all disabled:opacity-50"
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  <span>{submittingMember ? 'Provisioning...' : 'Assign Person to Contract'}</span>
-                </button>
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={submittingMember || !newEmail.trim()}
+                    className="px-5 py-2 rounded-lg bg-zinc-950 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black font-bold text-xs shadow-md flex items-center gap-1.5 transition-all disabled:opacity-50"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>{submittingMember ? 'Provisioning...' : 'Assign Person to Contract'}</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="p-3.5 rounded-lg bg-zinc-100 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-300 flex items-center justify-between font-mono">
+                <span className="flex items-center gap-2 font-medium">
+                  <Lock className="w-4 h-4 text-zinc-500 shrink-0" />
+                  <span>VIEW-ONLY AUDIT MODE: Super Admin privilege required to assign new participants.</span>
+                </span>
+                <span className="text-[10px] text-zinc-400 shrink-0">Switch to Super Admin in profile</span>
               </div>
-            </form>
+            )}
           </div>
 
           {/* Section 2: Authorized Members & 1-Click Soft-Toggle */}
@@ -339,16 +349,18 @@ export default function DealRoomAccessModal({
                           <td className="p-3 text-right">
                             <button
                               onClick={() => handleToggleStatus(m)}
-                              disabled={togglingId === m.id}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all shadow-sm inline-flex items-center gap-1.5 cursor-pointer ${
-                                isActive
-                                  ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800'
-                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800'
+                              disabled={!isAdmin || togglingId === m.id}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all shadow-sm inline-flex items-center gap-1.5 ${
+                                !isAdmin
+                                  ? 'opacity-40 cursor-not-allowed bg-zinc-100 text-zinc-400 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:border-zinc-700'
+                                  : isActive
+                                  ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800 cursor-pointer'
+                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800 cursor-pointer'
                               }`}
-                              title={isActive ? 'Soft-Disable member (preserves audit logs)' : 'Re-activate member access'}
+                              title={!isAdmin ? 'Super Admin privilege required to toggle access' : isActive ? 'Soft-Disable member (preserves audit logs)' : 'Re-activate member access'}
                             >
                               <Power className="w-3.5 h-3.5" />
-                              <span>{togglingId === m.id ? 'Updating...' : isActive ? 'Disable Access' : 'Enable Access'}</span>
+                              <span>{togglingId === m.id ? 'Updating...' : !isAdmin ? 'Admin Only' : isActive ? 'Disable Access' : 'Enable Access'}</span>
                             </button>
                           </td>
                         </tr>
