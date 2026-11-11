@@ -10,9 +10,10 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
-import { Activity, Sliders, ShieldCheck, TrendingDown, DollarSign, RefreshCw, AlertCircle } from 'lucide-react';
+import { Activity, Sliders, TrendingDown, RefreshCw } from 'lucide-react';
 import { calculateWorstCaseExposure, generateExposureCurve, ContractParams, SimulationInputs } from '@/lib/mathEngine';
 import { api } from '@/lib/api';
+import { useTheme } from '@/context/ThemeContext';
 
 interface FinancialSimulatorProps {
   contractId: string;
@@ -27,6 +28,9 @@ interface FinancialSimulatorProps {
 }
 
 export default function FinancialSimulator({ contractId, baseParams }: FinancialSimulatorProps) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
   // Base Parameters (with Human-in-the-Loop editable overrides)
   const [contractValue, setContractValue] = useState<number>(baseParams.V || 150000);
   const [penaltyRateDaily, setPenaltyRateDaily] = useState<number>(baseParams.r || 0.05 / 7.0);
@@ -104,58 +108,58 @@ export default function FinancialSimulator({ contractId, baseParams }: Financial
   }, [contractId, delayDays, scopeCreepPct, slaBreach, contractValue, gracePeriodDays, liabilityCap, penaltyRateDaily]);
 
   return (
-    <div className="space-y-5 p-5 overflow-y-auto h-full text-xs">
+    <div className="space-y-5 p-5 overflow-y-auto h-full text-xs font-sans">
       {/* Header Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {/* Worst-Case Cash-Flow Loss */}
-        <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-          <div className="flex items-center justify-between text-slate-400 font-mono text-[11px]">
+        <div className="glass-panel p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-1 shadow-sm">
+          <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-400 font-mono text-[11px] font-semibold">
             <span>Deterministic E_worst</span>
-            <span className="text-[10px] text-emerald-400 bg-emerald-950/60 px-1.5 py-0.2 rounded border border-emerald-500/20">
+            <span className="text-[10px] text-zinc-950 dark:text-zinc-100 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-300 dark:border-zinc-700 font-bold">
               &lt;1 ms
             </span>
           </div>
-          <div className="text-xl font-extrabold text-white font-mono">
+          <div className="text-2xl font-black text-rose-600 dark:text-rose-400 font-mono">
             ${localEWorst.toLocaleString()}
           </div>
-          <span className="text-[10px] text-slate-500 block">
+          <span className="text-[10px] text-zinc-500 dark:text-zinc-400 block font-mono">
             Formula: min(L_cap, WIP + V·r·Δt + P_sla)
           </span>
         </div>
 
         {/* 500-Run Monte Carlo Median VaR */}
-        <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-          <div className="flex items-center justify-between text-slate-400 font-mono text-[11px]">
+        <div className="glass-panel p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-1 shadow-sm">
+          <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-400 font-mono text-[11px] font-semibold">
             <span>Monte Carlo P50 (Median)</span>
-            {isSimulatingBackend && <RefreshCw className="w-3 h-3 text-cyan-400 animate-spin" />}
+            {isSimulatingBackend && <RefreshCw className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 animate-spin" />}
           </div>
-          <div className="text-xl font-extrabold text-cyan-400 font-mono">
+          <div className="text-2xl font-black text-zinc-950 dark:text-zinc-100 font-mono">
             ${monteCarloResult ? monteCarloResult.original_contract.p50_median_var.toLocaleString() : '---'}
           </div>
-          <span className="text-[10px] text-slate-500 block">500 Trajectories (LogNormal Shocks)</span>
+          <span className="text-[10px] text-zinc-500 dark:text-zinc-400 block font-mono">500 Trajectories (LogNormal Shocks)</span>
         </div>
 
         {/* Risk Drop with PactArena Redline */}
-        <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-950/60 to-slate-950 border border-emerald-500/30 space-y-1">
-          <div className="flex items-center justify-between text-emerald-300 font-mono text-[11px]">
+        <div className="glass-panel p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-1 shadow-sm">
+          <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-400 font-mono text-[11px] font-semibold">
             <span>P95 VaR Reduction</span>
-            <TrendingDown className="w-4 h-4 text-emerald-400" />
+            <TrendingDown className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <div className="text-xl font-extrabold text-emerald-400 font-mono">
+          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
             {monteCarloResult ? `-${monteCarloResult.risk_reduction_pct}%` : '51.6% Drop'}
           </div>
-          <span className="text-[10px] text-emerald-300/70 block">Original Uncapped vs Balanced Cap</span>
+          <span className="text-[10px] text-zinc-500 dark:text-zinc-400 block font-mono">Original Uncapped vs Balanced Cap</span>
         </div>
       </div>
 
       {/* Recharts 60 FPS Dual Exposure Curve */}
-      <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+      <div className="glass-panel p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-2 shadow-sm">
         <div className="flex items-center justify-between">
-          <span className="font-bold text-white text-xs flex items-center gap-1.5">
-            <Activity className="w-4 h-4 text-indigo-400" />
+          <span className="font-bold text-zinc-950 dark:text-zinc-100 text-xs flex items-center gap-1.5">
+            <Activity className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
             <span>Interactive Financial Exposure Curve (E_worst vs Delay Days)</span>
           </span>
-          <span className="font-mono text-[10px] text-cyan-400">Zero-Latency 60 FPS Canvas</span>
+          <span className="font-mono text-[10px] text-zinc-500 font-semibold">Zero-Latency 60 FPS Canvas</span>
         </div>
 
         <div className="h-56 w-full pt-2">
@@ -163,45 +167,47 @@ export default function FinancialSimulator({ contractId, baseParams }: Financial
             <AreaChart data={chartPoints} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="origGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#ef4444" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#ef4444" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#e11d48" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="#e11d48" stopOpacity={0.0} />
                 </linearGradient>
                 <linearGradient id="redlineGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.5} />
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor={isDark ? '#f4f4f5' : '#18181b'} stopOpacity={0.4} />
+                  <stop offset="95%" stopColor={isDark ? '#f4f4f5' : '#18181b'} stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <XAxis dataKey="day" stroke="#64748b" fontSize={10} tickLine={false} />
+              <XAxis dataKey="day" stroke={isDark ? '#71717a' : '#a1a1aa'} fontSize={10} tickLine={false} />
               <YAxis
-                stroke="#64748b"
+                stroke={isDark ? '#71717a' : '#a1a1aa'}
                 fontSize={10}
                 tickFormatter={(val) => `$${(val / 1000).toFixed(0)}k`}
                 tickLine={false}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#090d16',
-                  borderColor: '#334155',
+                  backgroundColor: isDark ? '#141418' : '#ffffff',
+                  borderColor: isDark ? '#3f3f46' : '#e4e4e7',
                   borderRadius: '8px',
                   fontSize: '11px',
+                  color: isDark ? '#ffffff' : '#000000',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
                 }}
                 formatter={(value: any) => [`$${Number(value).toLocaleString()}`, '']}
               />
-              <Legend verticalAlign="top" height={24} wrapperStyle={{ fontSize: '11px' }} />
+              <Legend verticalAlign="top" height={24} wrapperStyle={{ fontSize: '11px', fontWeight: 600 }} />
               <Area
                 type="monotone"
                 dataKey="original"
                 name="Original Uncapped Exposure"
-                stroke="#ef4444"
+                stroke="#e11d48"
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#origGrad)"
               />
               <Area
                 type="monotone"
-                dataKey="redlined"
-                name="PactArena Redlined (Capped)"
-                stroke="#10b981"
+                dataKey="capped"
+                name="PactArena Balanced Cap"
+                stroke={isDark ? '#f4f4f5' : '#18181b'}
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#redlineGrad)"
@@ -211,10 +217,10 @@ export default function FinancialSimulator({ contractId, baseParams }: Financial
         </div>
       </div>
 
-      {/* 3 Crisis Sliders */}
-      <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-4">
-        <div className="flex items-center gap-1.5 font-bold text-white text-xs">
-          <Sliders className="w-4 h-4 text-indigo-400" />
+      {/* 3 Crisis Sliders - ACTIVE ADMIN MODE CONTRAST */}
+      <div className="glass-panel p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-4 shadow-sm">
+        <div className="flex items-center gap-1.5 font-bold text-zinc-950 dark:text-zinc-100 text-xs">
+          <Sliders className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
           <span>Real-Time Crisis Sliders (Drag to simulate commercial shocks)</span>
         </div>
 
@@ -222,8 +228,8 @@ export default function FinancialSimulator({ contractId, baseParams }: Financial
           {/* Slider 1: Delay Days */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-mono">
-              <span className="text-slate-400">Client Delay (Δt):</span>
-              <span className="text-cyan-400 font-bold">{delayDays} days</span>
+              <span className="text-zinc-700 dark:text-zinc-300 font-semibold">Client Delay (Δt):</span>
+              <span className="text-zinc-950 dark:text-zinc-100 font-bold">{delayDays} days</span>
             </div>
             <input
               type="range"
@@ -231,15 +237,15 @@ export default function FinancialSimulator({ contractId, baseParams }: Financial
               max="60"
               value={delayDays}
               onChange={(e) => setDelayDays(parseInt(e.target.value))}
-              className="w-full accent-cyan-400 cursor-pointer"
+              className="w-full accent-black dark:accent-white cursor-pointer"
             />
           </div>
 
           {/* Slider 2: Scope Creep % */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-mono">
-              <span className="text-slate-400">Scope Creep (s):</span>
-              <span className="text-amber-400 font-bold">{(scopeCreepPct * 100).toFixed(0)}%</span>
+              <span className="text-zinc-700 dark:text-zinc-300 font-semibold">Scope Creep (s):</span>
+              <span className="text-zinc-950 dark:text-zinc-100 font-bold">{(scopeCreepPct * 100).toFixed(0)}%</span>
             </div>
             <input
               type="range"
@@ -247,19 +253,19 @@ export default function FinancialSimulator({ contractId, baseParams }: Financial
               max="50"
               value={scopeCreepPct * 100}
               onChange={(e) => setScopeCreepPct(parseInt(e.target.value) / 100)}
-              className="w-full accent-amber-400 cursor-pointer"
+              className="w-full accent-black dark:accent-white cursor-pointer"
             />
           </div>
 
           {/* Slider 3: SLA Breach Toggle */}
           <div className="flex items-center justify-between sm:justify-center gap-3 pt-2">
-            <span className="text-[11px] font-mono text-slate-400">Simulate SLA Breach Penalty:</span>
+            <span className="text-[11px] font-mono text-zinc-700 dark:text-zinc-300 font-semibold">Simulate SLA Breach Penalty:</span>
             <button
               onClick={() => setSlaBreach(!slaBreach)}
-              className={`px-3 py-1 rounded-lg font-bold font-mono text-xs border transition-all ${
+              className={`px-3 py-1 rounded-lg font-bold font-mono text-xs border transition-all shadow-sm ${
                 slaBreach
-                  ? 'bg-rose-500/20 text-rose-300 border-rose-500/50'
-                  : 'bg-slate-950 text-slate-500 border-slate-800'
+                  ? 'bg-rose-600 text-white border-rose-600'
+                  : 'bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700 hover:border-black dark:hover:border-white'
               }`}
             >
               {slaBreach ? 'BREACH ACTIVE' : 'NO BREACH'}
@@ -269,46 +275,46 @@ export default function FinancialSimulator({ contractId, baseParams }: Financial
       </div>
 
       {/* Human-in-the-Loop Base Parameter Overrides */}
-      <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3">
-        <span className="font-bold text-slate-300 text-xs block">
+      <div className="glass-panel p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-3 shadow-sm">
+        <span className="font-bold text-zinc-950 dark:text-zinc-100 text-xs block">
           Human-in-the-Loop Base Contract Parameter Overrides
         </span>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-[11px]">
           <div>
-            <label className="text-slate-500 block mb-1">Contract Value ($V)</label>
+            <label className="text-zinc-600 dark:text-zinc-400 font-semibold block mb-1">Contract Value ($V)</label>
             <input
               type="number"
               value={contractValue}
               onChange={(e) => setContractValue(Number(e.target.value))}
-              className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-white"
+              className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded px-2.5 py-1 text-zinc-950 dark:text-zinc-100 font-bold focus:outline-none focus:border-black dark:focus:border-white"
             />
           </div>
           <div>
-            <label className="text-slate-500 block mb-1">Grace Period (Days)</label>
+            <label className="text-zinc-600 dark:text-zinc-400 font-semibold block mb-1">Grace Period (Days)</label>
             <input
               type="number"
               value={gracePeriodDays}
               onChange={(e) => setGracePeriodDays(Number(e.target.value))}
-              className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-white"
+              className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded px-2.5 py-1 text-zinc-950 dark:text-zinc-100 font-bold focus:outline-none focus:border-black dark:focus:border-white"
             />
           </div>
           <div>
-            <label className="text-slate-500 block mb-1">Liability Cap (0=Uncapped)</label>
+            <label className="text-zinc-600 dark:text-zinc-400 font-semibold block mb-1">Liability Cap (0=Uncapped)</label>
             <input
               type="number"
               value={liabilityCap}
               onChange={(e) => setLiabilityCap(Number(e.target.value))}
-              className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-white"
+              className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded px-2.5 py-1 text-zinc-950 dark:text-zinc-100 font-bold focus:outline-none focus:border-black dark:focus:border-white"
             />
           </div>
           <div>
-            <label className="text-slate-500 block mb-1">Weekly Late Penalty (%)</label>
+            <label className="text-zinc-600 dark:text-zinc-400 font-semibold block mb-1">Weekly Late Penalty (%)</label>
             <input
               type="number"
               step="0.5"
               value={(penaltyRateDaily * 7 * 100).toFixed(1)}
               onChange={(e) => setPenaltyRateDaily(Number(e.target.value) / 100 / 7)}
-              className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-white"
+              className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded px-2.5 py-1 text-zinc-950 dark:text-zinc-100 font-bold focus:outline-none focus:border-black dark:focus:border-white"
             />
           </div>
         </div>

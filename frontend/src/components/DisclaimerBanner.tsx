@@ -1,23 +1,26 @@
 'use client';
 
 import React from 'react';
-import { ShieldAlert, Lock } from 'lucide-react';
+import { Lock, Scale } from 'lucide-react';
 
 export default function DisclaimerBanner() {
   return (
-    <aside aria-label="Ethical AI & Legal Disclaimer" className="w-full bg-gradient-to-r from-amber-950/80 via-slate-900/90 to-emerald-950/80 border-b border-amber-500/30 text-amber-200 text-xs px-4 py-2 flex items-center justify-between shadow-lg backdrop-blur-md sticky top-0 z-50">
-      <div className="flex items-center gap-2 max-w-7xl mx-auto w-full">
-        <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
-        <span className="font-semibold text-amber-300">⚖️ Ethical AI & Legal Boundary:</span>
-        <span className="text-slate-300 hidden sm:inline">
-          PactArena AI is strictly an Operational & Financial Risk Simulation Tool (Decision-Support System), not a licensed law firm.
+    <aside 
+      aria-label="Ethical Legal Disclaimer" 
+      className="w-full border-b border-zinc-200 dark:border-zinc-800 text-xs px-4 py-1.5 flex items-center justify-between shadow-sm backdrop-blur-md sticky top-0 z-50 text-[11px] font-mono transition-colors"
+      style={{ background: 'var(--bg-elevated)' }}
+    >
+      <div className="flex items-center gap-2 max-w-[1600px] mx-auto w-full">
+        <Scale className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
+        <span className="font-bold text-zinc-900 dark:text-zinc-100 uppercase">[LEGAL BOUNDARY]:</span>
+        <span className="text-zinc-600 dark:text-zinc-400 hidden sm:inline">
+          PactArena is strictly an Operational &amp; Financial Risk Simulation Tool (Decision-Support System), not a licensed law firm.
         </span>
-        <div className="ml-auto flex items-center gap-2 text-emerald-400 font-mono text-[11px] bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/30 shrink-0">
-          <Lock className="w-3 h-3" />
+        <div className="ml-auto flex items-center gap-1.5 font-mono text-[10px] px-2 py-0.5 rounded border shrink-0 bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/80 dark:text-emerald-300 dark:border-emerald-800 transition-colors">
+          <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
           <span>PII Shield Active (Auto-Masked)</span>
         </div>
       </div>
     </aside>
   );
 }
-

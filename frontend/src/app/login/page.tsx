@@ -1,87 +1,160 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { 
+  Shield, 
+  Lock, 
+  Mail, 
+  User, 
+  Building2, 
+  ArrowRight, 
+  CheckCircle2, 
+  AlertCircle,
+  Loader2,
+  KeyRound,
+  ShieldCheck
+} from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { Shield, Lock, Mail, User, Building, AlertCircle, ArrowRight } from 'lucide-react';
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
-  const { login, register, demoSwitch } = useAuth();
+  const searchParams = useSearchParams();
+  const { login, register, demoSwitch, user } = useAuth();
 
-  const [isRegister, setIsRegister] = useState(false);
+  const [activeTab, setActiveTab] = useState<'LOGIN' | 'REGISTER'>('LOGIN');
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [orgType, setOrgType] = useState('AGENCY');
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab === 'register') {
+      setActiveTab('REGISTER');
+    }
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
     setSubmitting(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    if (activeTab === 'REGISTER' && password !== confirmPassword) {
+      setErrorMsg('Passwords do not match. Please re-enter.');
+      setSubmitting(false);
+      return;
+    }
+
     try {
-      if (isRegister) {
+      if (activeTab === 'REGISTER') {
         await register(fullName, email, password, orgType);
+        setSuccessMsg('Account created successfully! Redirecting...');
       } else {
         await login(email, password);
+        setSuccessMsg('Authentication successful! Redirecting...');
       }
-      router.push('/');
+      setTimeout(() => {
+        router.push('/hub');
+      }, 500);
     } catch (err: any) {
-      setErrorMsg(err?.response?.data?.detail || 'Authentication failed. Please check credentials.');
+      setErrorMsg(err.response?.data?.detail || 'Authentication failed. Please verify credentials.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleInstantDemo = async (role: 'USER' | 'SUPER_ADMIN') => {
+  const handleQuickDemo = async (role: 'USER' | 'SUPER_ADMIN') => {
     setSubmitting(true);
+    setErrorMsg(null);
     try {
       await demoSwitch(role);
-      router.push(role === 'SUPER_ADMIN' ? '/admin' : '/');
-    } catch (err) {
-      console.error(err);
+      setSuccessMsg(`Signed in as ${role === 'SUPER_ADMIN' ? 'Super Admin' : 'Demo User'}! Redirecting...`);
+      setTimeout(() => {
+        router.push(role === 'SUPER_ADMIN' ? '/admin' : '/hub');
+      }, 500);
+    } catch (err: any) {
+      setErrorMsg('Demo sign-in failed. Please verify the backend service is running.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[75vh] px-4">
-      <div className="w-full max-w-md bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-2xl backdrop-blur-md space-y-6">
-        {/* Header */}
+    <div className="min-h-[85vh] flex items-center justify-center p-4 font-sans">
+      <div className="w-full max-w-md glass-panel rounded-2xl p-6 sm:p-8 bracket-card border border-zinc-200 dark:border-zinc-700/60 shadow-2xl space-y-6">
+        {/* Brand Header */}
         <div className="text-center space-y-2">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-400 flex items-center justify-center mx-auto shadow-lg shadow-indigo-500/20">
-            <Shield className="w-5 h-5 text-white" />
+          <div className="w-12 h-12 rounded-xl bg-zinc-950 dark:bg-zinc-100 flex items-center justify-center mx-auto text-white dark:text-black font-extrabold shadow-md">
+            <Shield className="w-6 h-6 text-white dark:text-black" />
           </div>
-          <h1 className="text-xl font-bold text-white tracking-tight">
-            {isRegister ? 'Create PactArena Account' : 'Sign in to PactArena AI'}
-          </h1>
-          <p className="text-xs text-slate-400">
-            Neuro-Symbolic Pre-Signature Risk & Financial Exposure System
-          </p>
+          <div>
+            <h1 className="text-xl font-black text-zinc-950 dark:text-zinc-100 tracking-tight uppercase">
+              PACTARENA
+            </h1>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium mt-0.5">
+              Neuro-Symbolic Contract Risk &amp; Financial Exposure War-Room
+            </p>
+          </div>
         </div>
 
-        {/* 1-Click Judge Instant Access Bar */}
-        <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-center space-y-2">
-          <span className="text-[11px] font-mono text-cyan-300 font-bold block">
-            ⚖️ Hackathon Judge 1-Click Instant Access
+        {/* Segmented Tab Switcher */}
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-bold font-mono">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('LOGIN');
+              setErrorMsg(null);
+            }}
+            className={`py-2 rounded-lg transition-all ${
+              activeTab === 'LOGIN'
+                ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-100 shadow-sm'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
+            }`}
+          >
+            SIGN IN
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('REGISTER');
+              setErrorMsg(null);
+            }}
+            className={`py-2 rounded-lg transition-all ${
+              activeTab === 'REGISTER'
+                ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-100 shadow-sm'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
+            }`}
+          >
+            CREATE ACCOUNT
+          </button>
+        </div>
+
+        {/* Pre-Configured Test Accounts Bar */}
+        <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 text-center space-y-2">
+          <span className="text-[10px] font-mono text-zinc-600 dark:text-zinc-400 font-bold block uppercase tracking-wider">
+            PRE-CONFIGURED TEST ACCOUNTS
           </span>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <button
               type="button"
-              onClick={() => handleInstantDemo('USER')}
+              onClick={() => handleQuickDemo('USER')}
               disabled={submitting}
-              className="py-1.5 px-3 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/30 font-semibold transition-all"
+              className="py-2 px-3 rounded-lg bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-semibold transition-all shadow-sm"
             >
               Demo User
             </button>
             <button
               type="button"
-              onClick={() => handleInstantDemo('SUPER_ADMIN')}
+              onClick={() => handleQuickDemo('SUPER_ADMIN')}
               disabled={submitting}
-              className="py-1.5 px-3 rounded-lg bg-amber-600/20 hover:bg-amber-600/40 text-amber-200 border border-amber-500/30 font-semibold transition-all"
+              className="py-2 px-3 rounded-lg bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black font-bold transition-all shadow-sm"
             >
               Super Admin
             </button>
@@ -89,106 +162,160 @@ export default function LoginPage() {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          {isRegister && (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {activeTab === 'REGISTER' && (
             <div>
-              <label className="text-[11px] text-slate-400 block mb-1">Full Name</label>
+              <label className="text-[10px] uppercase font-mono font-bold text-zinc-600 dark:text-zinc-400 block mb-1">
+                Full Name
+              </label>
               <div className="relative">
-                <User className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                <User className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Asif Rahman"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-white text-xs focus:outline-none focus:border-indigo-500"
+                  placeholder="Israt Jahan Eshita"
+                  className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2 text-zinc-950 dark:text-zinc-100 text-xs focus:outline-none focus:border-black dark:focus:border-white shadow-sm font-sans"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="text-[11px] text-slate-400 block mb-1">Work Email</label>
+            <label className="text-[10px] uppercase font-mono font-bold text-zinc-600 dark:text-zinc-400 block mb-1">
+              Work Email
+            </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <Mail className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
               <input
                 type="email"
                 required
-                placeholder="you@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-white text-xs focus:outline-none focus:border-indigo-500"
+                placeholder="counsel@enterprise.com"
+                className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2 text-zinc-950 dark:text-zinc-100 text-xs focus:outline-none focus:border-black dark:focus:border-white shadow-sm font-sans"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-[11px] text-slate-400 block mb-1">Password</label>
+            <label className="text-[10px] uppercase font-mono font-bold text-zinc-600 dark:text-zinc-400 block mb-1">
+              Password
+            </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <Lock className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
               <input
                 type="password"
                 required
-                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-white text-xs focus:outline-none focus:border-indigo-500"
+                placeholder="••••••••"
+                className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2 text-zinc-950 dark:text-zinc-100 text-xs focus:outline-none focus:border-black dark:focus:border-white shadow-sm font-sans"
               />
             </div>
           </div>
 
-          {isRegister && (
-            <div>
-              <label className="text-[11px] text-slate-400 block mb-1">Organization Type</label>
-              <select
-                value={orgType}
-                onChange={(e) => setOrgType(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-indigo-500"
-              >
-                <option value="AGENCY">Software Agency / IT Exporter</option>
-                <option value="FREELANCER">Independent Freelancer</option>
-                <option value="NRB_INVESTOR">NRB Cross-Border Investor / JV</option>
-              </select>
-            </div>
+          {activeTab === 'REGISTER' && (
+            <>
+              <div>
+                <label className="text-[10px] uppercase font-mono font-bold text-zinc-600 dark:text-zinc-400 block mb-1">
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
+                  <input
+                    type="password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2 text-zinc-950 dark:text-zinc-100 text-xs focus:outline-none focus:border-black dark:focus:border-white shadow-sm font-sans"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] uppercase font-mono font-bold text-zinc-600 dark:text-zinc-400 block mb-1">
+                  Organization Type
+                </label>
+                <div className="relative">
+                  <Building2 className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
+                  <select
+                    value={orgType}
+                    onChange={(e) => setOrgType(e.target.value)}
+                    className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2 text-zinc-950 dark:text-zinc-100 text-xs focus:outline-none focus:border-black dark:focus:border-white shadow-sm font-sans"
+                  >
+                    <option value="AGENCY">Software Development Agency</option>
+                    <option value="FREELANCER">Independent Contractor / Freelancer</option>
+                    <option value="NRB_INVESTOR">NRB Investor / SME Founder</option>
+                    <option value="ENTERPRISE">Enterprise Legal Counsel</option>
+                  </select>
+                </div>
+              </div>
+            </>
           )}
 
           {errorMsg && (
-            <div className="p-3 rounded-lg bg-rose-950/60 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/80 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {successMsg && (
+            <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{successMsg}</span>
             </div>
           )}
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 transition-all"
+            className="w-full py-2.5 rounded-lg bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black font-bold text-xs flex items-center justify-center gap-2 shadow-lg hover:scale-[1.01] transition-all disabled:opacity-50"
           >
-            <span>{isRegister ? 'Complete Registration' : 'Sign In'}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            {submitting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Processing Request...</span>
+              </>
+            ) : (
+              <>
+                <span>{activeTab === 'REGISTER' ? 'Create Account & Sign In' : 'Sign In with Credentials'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
         </form>
 
-        {/* Toggle Mode */}
-        <div className="text-center text-[11px] text-slate-400 pt-2 border-t border-slate-800/80">
-          {isRegister ? (
+        <div className="text-center text-[11px] text-zinc-500 dark:text-zinc-400 pt-3 border-t border-zinc-200 dark:border-zinc-800">
+          {activeTab === 'REGISTER' ? (
             <span>
-              Already have an account?{' '}
+              Already registered?{' '}
               <button
-                onClick={() => setIsRegister(false)}
-                className="text-cyan-400 hover:underline font-bold ml-1"
+                type="button"
+                onClick={() => {
+                  setActiveTab('LOGIN');
+                  setErrorMsg(null);
+                }}
+                className="text-zinc-950 dark:text-zinc-100 hover:underline font-bold ml-1"
               >
-                Sign In
+                Sign In here
               </button>
             </span>
           ) : (
             <span>
-              Don't have an account?{' '}
+              Need a new enterprise account?{' '}
               <button
-                onClick={() => setIsRegister(true)}
-                className="text-cyan-400 hover:underline font-bold ml-1"
+                type="button"
+                onClick={() => {
+                  setActiveTab('REGISTER');
+                  setErrorMsg(null);
+                }}
+                className="text-zinc-950 dark:text-zinc-100 hover:underline font-bold ml-1"
               >
-                Register
+                Register now
               </button>
             </span>
           )}
@@ -198,3 +325,14 @@ export default function LoginPage() {
   );
 }
 
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-[85vh] flex items-center justify-center text-xs text-zinc-500 font-mono">
+        Loading Authentication Portal...
+      </div>
+    }>
+      <LoginContent />
+    </Suspense>
+  );
+}

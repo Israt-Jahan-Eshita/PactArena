@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Calendar, Download, FileJson, FileText, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+import { Calendar, Download, FileJson, FileText, Clock, AlertTriangle } from 'lucide-react';
 
 interface Obligation {
   id?: string;
@@ -56,16 +56,16 @@ export default function ObligationsTimeline({
   };
 
   return (
-    <div className="space-y-5 p-5 overflow-y-auto h-full text-xs">
+    <div className="space-y-5 p-5 overflow-y-auto h-full text-xs font-sans">
       {/* 1-Click Export Bar */}
-      <div className="p-4 rounded-xl bg-gradient-to-r from-indigo-950/60 via-slate-950 to-emerald-950/60 border border-indigo-500/30 space-y-3">
+      <div className="glass-panel p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-3 shadow-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Download className="w-4 h-4 text-cyan-400" />
-            <h3 className="font-bold text-white text-xs">ContractMind Export Deliverables</h3>
+            <Download className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
+            <h3 className="font-bold text-zinc-950 dark:text-zinc-100 text-xs">ContractMind Export Deliverables</h3>
           </div>
-          <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/30">
-            Instant RFC-5545 & JSON
+          <span className="text-[10px] font-mono font-bold text-zinc-900 dark:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded border border-zinc-300 dark:border-zinc-700">
+            Instant RFC-5545 &amp; JSON
           </span>
         </div>
 
@@ -74,9 +74,9 @@ export default function ObligationsTimeline({
           <button
             onClick={() => handleDownload('json')}
             disabled={downloading === 'json'}
-            className="p-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition-all"
+            className="p-2.5 rounded-lg bg-white hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-200 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
           >
-            <FileJson className="w-4 h-4 text-cyan-400" />
+            <FileJson className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
             <span>Download Structured JSON</span>
           </button>
 
@@ -84,9 +84,9 @@ export default function ObligationsTimeline({
           <button
             onClick={() => handleDownload('ics')}
             disabled={downloading === 'ics'}
-            className="p-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition-all"
+            className="p-2.5 rounded-lg bg-white hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-200 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
           >
-            <Calendar className="w-4 h-4 text-emerald-400" />
+            <Calendar className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
             <span>Download .ics Calendar</span>
           </button>
 
@@ -94,10 +94,10 @@ export default function ObligationsTimeline({
           <button
             onClick={() => handleDownload('markdown')}
             disabled={downloading === 'markdown'}
-            className="p-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition-all"
+            className="p-2.5 rounded-lg bg-black hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md"
           >
-            <FileText className="w-4 h-4 text-indigo-400" />
-            <span>Export Redlines (Markdown)</span>
+            <FileText className="w-4 h-4" />
+            <span>Export Redlines (.MD)</span>
           </button>
         </div>
       </div>
@@ -105,49 +105,49 @@ export default function ObligationsTimeline({
       {/* Chronological Obligations Timeline */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <span className="font-bold text-white text-xs flex items-center gap-1.5">
-            <Clock className="w-4 h-4 text-indigo-400" />
-            <span>Chronological Deliverable & Payment Milestones</span>
+          <span className="font-bold text-zinc-950 dark:text-zinc-100 text-xs flex items-center gap-1.5">
+            <Clock className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
+            <span>Chronological Deliverable &amp; Payment Milestones</span>
           </span>
-          <span className="text-[11px] font-mono text-slate-400">{obligations.length} Tracked</span>
+          <span className="text-[11px] font-mono text-zinc-500 font-semibold">{obligations.length} Tracked</span>
         </div>
 
-        <div className="relative border-l-2 border-slate-800 ml-3.5 space-y-4 py-2">
+        <div className="relative border-l-2 border-zinc-300 dark:border-zinc-700 ml-3.5 space-y-4 py-2">
           {obligations.map((ob, idx) => {
             const isVendor = ob.party === 'VENDOR';
             return (
               <div key={idx} className="relative pl-6">
                 {/* Timeline Dot */}
                 <div
-                  className={`absolute -left-[9px] top-1.5 w-4 h-4 rounded-full border-2 flex items-center justify-center bg-slate-950 ${
-                    isVendor ? 'border-cyan-400' : 'border-emerald-400'
+                  className={`absolute -left-[9px] top-1.5 w-4 h-4 rounded-full border-2 flex items-center justify-center bg-white dark:bg-zinc-950 ${
+                    isVendor ? 'border-black dark:border-white' : 'border-zinc-500 dark:border-zinc-400'
                   }`}
                 >
                   <div
-                    className={`w-1.5 h-1.5 rounded-full ${isVendor ? 'bg-cyan-400' : 'bg-emerald-400'}`}
+                    className={`w-1.5 h-1.5 rounded-full ${isVendor ? 'bg-black dark:bg-white' : 'bg-zinc-500 dark:bg-zinc-400'}`}
                   />
                 </div>
 
                 {/* Obligation Card */}
-                <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+                <div className="glass-panel p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-1.5 shadow-sm">
                   <div className="flex items-center justify-between font-mono text-[11px]">
                     <span
-                      className={`font-bold px-2 py-0.5 rounded border text-[10px] uppercase ${
+                      className={`font-bold px-2 py-0.5 rounded text-[10px] uppercase shadow-sm ${
                         isVendor
-                          ? 'bg-cyan-950/60 text-cyan-400 border-cyan-500/30'
-                          : 'bg-emerald-950/60 text-emerald-400 border-emerald-500/30'
+                          ? 'bg-black text-white dark:bg-white dark:text-black'
+                          : 'bg-white text-zinc-900 border border-zinc-400 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700'
                       }`}
                     >
                       {ob.party} OBLIGATION
                     </span>
-                    <span className="text-slate-400">Day {ob.due_days_from_start} from Effective Date</span>
+                    <span className="text-zinc-600 dark:text-zinc-400 font-semibold">Day {ob.due_days_from_start} from Effective Date</span>
                   </div>
 
-                  <h4 className="text-xs font-bold text-white">{ob.obligation_title}</h4>
+                  <h4 className="text-xs font-bold text-zinc-950 dark:text-zinc-100">{ob.obligation_title}</h4>
 
                   {ob.penalty_trigger && (
-                    <div className="text-[11px] text-amber-300/90 flex items-center gap-1.5 pt-1">
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <div className="text-[11px] text-rose-600 dark:text-rose-400 font-mono font-semibold flex items-center gap-1.5 pt-1">
+                      <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                       <span>Penalty Trigger: {ob.penalty_trigger}</span>
                     </div>
                   )}
@@ -160,4 +160,3 @@ export default function ObligationsTimeline({
     </div>
   );
 }
-

@@ -3,8 +3,13 @@
 import React, { useState } from 'react';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import { ThemeProvider } from '@/context/ThemeContext';
+import { VaultProvider } from '@/context/VaultContext';
+import CursorGridBackground from '@/components/CursorGridBackground';
 import DisclaimerBanner from '@/components/DisclaimerBanner';
 import Navbar from '@/components/Navbar';
+import FloatingBottomDock from '@/components/FloatingBottomDock';
+import DocumentPopupVault from '@/components/DocumentPopupVault';
 import HackathonComplianceModal from '@/components/HackathonComplianceModal';
 import McpTelemetryDrawer from '@/components/McpTelemetryDrawer';
 
@@ -17,41 +22,59 @@ export default function RootLayout({
   const [mcpDrawerOpen, setMcpDrawerOpen] = useState(false);
 
   return (
-    <html lang="en" className="dark">
+    <html lang="en" data-theme="dark">
       <head>
-        <title>PactArena AI — Neuro-Symbolic Contract Risk & Negotiation War-Room</title>
-        <meta name="description" content="Pre-Signature Operational & Financial Risk Simulation Tool for Software Exporters, Freelancers & NRB Investors." />
+        <title>PactArena -- Neuro-Symbolic Contract Risk &amp; Negotiation War-Room</title>
+        <meta
+          name="description"
+          content="Pre-Signature Operational &amp; Financial Risk Simulation Tool for Software Exporters, Freelancers &amp; NRB Investors."
+        />
       </head>
-      <body className="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
-        <AuthProvider>
-          {/* Step 2 Persistent Ethical Disclaimer Banner */}
-          <DisclaimerBanner />
+      <body className="min-h-screen flex flex-col antialiased relative selection:bg-rose-500 selection:text-white">
+        <ThemeProvider>
+          <VaultProvider>
+            <AuthProvider>
+              {/* Interactive Cursor Grid Background */}
+              <CursorGridBackground />
 
-          {/* Top Navigation Bar with 1-Click Judge Role Switcher */}
-          <Navbar
-            onOpenComplianceModal={() => setComplianceModalOpen(true)}
-            onOpenMcpDrawer={() => setMcpDrawerOpen(true)}
-          />
+              {/* Persistent Ethical Disclaimer Banner */}
+              <DisclaimerBanner />
 
-          {/* Main Viewport */}
-          <main className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 md:p-8">
-            {children}
-          </main>
+              {/* Top Navigation Bar with MCP Drawer & Compliance Modal Triggers */}
+              <Navbar
+                onOpenCompliance={() => setComplianceModalOpen(true)}
+                onOpenMcp={() => setMcpDrawerOpen(true)}
+              />
 
-          {/* Hackathon 8/8 Compliance Modal */}
-          <HackathonComplianceModal
-            isOpen={complianceModalOpen}
-            onClose={() => setComplianceModalOpen(false)}
-          />
+              {/* Main Viewport */}
+              <main className="flex-1 w-full relative z-10">
+                {children}
+              </main>
 
-          {/* Live MCP Plugin Telemetry Drawer */}
-          <McpTelemetryDrawer
-            isOpen={mcpDrawerOpen}
-            onClose={() => setMcpDrawerOpen(false)}
-          />
-        </AuthProvider>
+              {/* Scroll-Lifting Floating Bottom Dock */}
+              <FloatingBottomDock
+                onOpenCompliance={() => setComplianceModalOpen(true)}
+                onOpenMcp={() => setMcpDrawerOpen(true)}
+              />
+
+              {/* Universal Per-Document Pop-Up Evidence File */}
+              <DocumentPopupVault />
+
+              {/* Hackathon 8/8 Compliance Modal */}
+              <HackathonComplianceModal
+                isOpen={complianceModalOpen}
+                onClose={() => setComplianceModalOpen(false)}
+              />
+
+              {/* Live MCP Plugin Telemetry Drawer */}
+              <McpTelemetryDrawer
+                isOpen={mcpDrawerOpen}
+                onClose={() => setMcpDrawerOpen(false)}
+              />
+            </AuthProvider>
+          </VaultProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
 }
-

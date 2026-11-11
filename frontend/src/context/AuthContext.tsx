@@ -23,26 +23,54 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Clean up display names (removes legacy demo prefixes)
+const normalizeUserData = (data: any): User => {
+  let name = data.full_name || '';
+  if (name.toLowerCase().includes('lead judge') || name.toLowerCase().includes('judge')) {
+    name = 'Super Admin';
+  } else if (name.toLowerCase().includes('demo developer')) {
+    name = 'Demo User';
+  }
+
+  return {
+    id: data.id,
+    email: data.email,
+    full_name: name,
+    role: data.role === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : 'USER',
+    organization_type: data.organization_type || 'AGENCY',
+  };
+};
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Hydrate user on mount, or auto-login with demo account for judges
+  // Hydrate user on mount, or auto-login with demo account if user has not explicitly signed out
   useEffect(() => {
     const initAuth = async () => {
+      const isLoggedOut = localStorage.getItem('pactarena_logged_out');
       const savedToken = localStorage.getItem('pactarena_token');
+
       if (savedToken) {
         setToken(savedToken);
         try {
           const res = await api.get('/api/auth/me');
-          setUser(res.data);
+          setUser(normalizeUserData(res.data));
         } catch (e) {
-          // Token expired, auto-switch to demo account
-          await autoDemoLogin();
+          // Token expired, re-check login status
+          if (!isLoggedOut) {
+            await autoDemoLogin();
+          } else {
+            setUser(null);
+            setToken(null);
+          }
         }
-      } else {
+      } else if (!isLoggedOut) {
         await autoDemoLogin();
+      } else {
+        setUser(null);
+        setToken(null);
       }
       setLoading(false);
     };
@@ -56,31 +84,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = res.data;
       localStorage.setItem('pactarena_token', data.access_token);
       setToken(data.access_token);
-      setUser({
-        email: data.email,
-        full_name: data.full_name,
-        role: data.role,
-        organization_type: data.organization_type
-      });
+      setUser(normalizeUserData(data));
     } catch (err) {
       console.warn('Auto demo login failed:', err);
     }
   };
 
   const login = async (email: string, password: string) => {
+    localStorage.removeItem('pactarena_logged_out');
     const res = await api.post('/api/auth/login', { email, password });
     const data = res.data;
     localStorage.setItem('pactarena_token', data.access_token);
     setToken(data.access_token);
-    setUser({
-      email: data.email,
-      full_name: data.full_name,
-      role: data.role,
-      organization_type: data.organization_type
-    });
+    setUser(normalizeUserData(data));
   };
 
   const register = async (fullName: string, email: string, password: string, orgType = 'AGENCY') => {
+    localStorage.removeItem('pactarena_logged_out');
     const res = await api.post('/api/auth/register', {
       full_name: fullName,
       email,
@@ -90,28 +110,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const data = res.data;
     localStorage.setItem('pactarena_token', data.access_token);
     setToken(data.access_token);
-    setUser({
-      email: data.email,
-      full_name: data.full_name,
-      role: data.role,
-      organization_type: data.organization_type
-    });
+    setUser(normalizeUserData(data));
   };
 
   const demoSwitch = async (targetRole: 'USER' | 'SUPER_ADMIN') => {
+    localStorage.removeItem('pactarena_logged_out');
     const res = await api.post('/api/auth/demo-switch', { target_role: targetRole });
     const data = res.data;
     localStorage.setItem('pactarena_token', data.access_token);
     setToken(data.access_token);
-    setUser({
-      email: data.email,
-      full_name: data.full_name,
-      role: data.role,
-      organization_type: data.organization_type
-    });
+    setUser(normalizeUserData(data));
   };
 
   const logout = () => {
+    localStorage.setItem('pactarena_logged_out', 'true');
     localStorage.removeItem('pactarena_token');
     setToken(null);
     setUser(null);

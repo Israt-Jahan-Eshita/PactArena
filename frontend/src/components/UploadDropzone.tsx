@@ -2,7 +2,16 @@
 
 import React, { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { UploadCloud, FileText, CheckCircle2, ShieldCheck, Cpu, GitFork, AlertCircle, Loader2 } from 'lucide-react';
+import { 
+  UploadCloud, 
+  FileText, 
+  CheckCircle2, 
+  ShieldCheck, 
+  Cpu, 
+  GitFork, 
+  AlertCircle, 
+  Loader2 
+} from 'lucide-react';
 import { api } from '@/lib/api';
 
 const PIPELINE_STAGES = [
@@ -17,8 +26,10 @@ export default function UploadDropzone() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [playbookType, setPlaybookType] = useState<string>('SAAS_VENDOR');
+  const [customPlaybook, setCustomPlaybook] = useState<string>('');
   const [contractTitle, setContractTitle] = useState<string>('');
   const [counterparty, setCounterparty] = useState<string>('');
+  const [jurisdiction, setJurisdiction] = useState<string>('US - Delaware');
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [currentStage, setCurrentStage] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -40,89 +51,143 @@ export default function UploadDropzone() {
     setErrorMsg(null);
     setCurrentStage(1);
 
+    const activePlaybook = playbookType === 'CUSTOM' ? (customPlaybook || 'GENERAL_COMMERCIAL') : playbookType;
+
     const formData = new FormData();
     formData.append('file', selectedFile);
     formData.append('title', contractTitle || selectedFile.name);
-    formData.append('playbook_type', playbookType);
+    formData.append('playbook_type', activePlaybook);
+    formData.append('jurisdiction', jurisdiction || 'Global Commercial');
     if (counterparty) formData.append('counterparty_name', counterparty);
 
     // Multi-stage animation progression simulation
     const stageTimer = setInterval(() => {
-      setCurrentStage((prev) => (prev < 4 ? prev + 1 : prev));
-    }, 600);
+      setCurrentStage((prev) => {
+        if (prev < 4) return prev + 1;
+        return prev;
+      });
+    }, 700);
 
     try {
       const res = await api.post('/api/contracts/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
+
       clearInterval(stageTimer);
       setCurrentStage(4);
+
       setTimeout(() => {
-        router.push(`/contracts/${res.data.contract_id}`);
-      }, 700);
+        router.push(`/arena/${res.data.contract_id}`);
+      }, 600);
     } catch (err: any) {
       clearInterval(stageTimer);
       setIsUploading(false);
-      setErrorMsg(err?.response?.data?.detail || 'Failed to upload and analyze contract.');
+      setErrorMsg(err.response?.data?.detail || 'Failed to upload and analyze contract PDF.');
     }
   };
 
   return (
-    <div className="w-full bg-slate-900/60 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-sm">
-      <div className="flex items-center gap-2 mb-4">
-        <UploadCloud className="w-5 h-5 text-indigo-400" />
-        <h2 className="text-base font-bold text-white">Custom Contract PDF Ingestion Hub</h2>
+    <div className="w-full glass-panel rounded-xl p-6 bracket-card border border-zinc-700/60 shadow-xl space-y-4 font-sans text-xs">
+      <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+        <div className="flex items-center gap-2">
+          <UploadCloud className="w-4 h-4 text-zinc-300" />
+          <h3 className="font-bold text-zinc-100 uppercase tracking-wider text-sm">
+            Autonomous PDF Ingestion Pipeline
+          </h3>
+        </div>
+        <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-zinc-700 font-mono">
+          LOCAL PARSING · NO PII LEAKAGE
+        </span>
       </div>
 
-      {/* Playbook Selection */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-        <button
-          type="button"
-          onClick={() => setPlaybookType('SAAS_VENDOR')}
-          className={`p-3 rounded-xl border text-left transition-all ${
-            playbookType === 'SAAS_VENDOR'
-              ? 'bg-indigo-600/15 border-indigo-500 text-white shadow-sm'
-              : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
-          }`}
-        >
-          <span className="font-bold text-xs block mb-1">Standard SaaS & Agency SLA</span>
-          <span className="text-[11px] opacity-75">US/EU standard SaaS terms, uptime credits & liability caps</span>
-        </button>
+      {/* Playbook Selector Tabs (Includes Custom option for dynamic filtering) */}
+      <div>
+        <label className="text-[11px] font-medium text-zinc-400 block mb-1.5 uppercase">
+          Select or Specify Legal Playbook / Category:
+        </label>
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <button
+            type="button"
+            onClick={() => setPlaybookType('SAAS_VENDOR')}
+            className={`p-3 rounded-lg border text-left transition-all ${
+              playbookType === 'SAAS_VENDOR'
+                ? 'bg-zinc-200 text-black font-semibold border-zinc-300 shadow-md'
+                : 'bg-black/30 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+            }`}
+          >
+            <div className="font-semibold text-xs">SaaS Vendor</div>
+            <div className="text-[10px] opacity-75 mt-0.5">
+              MSAs, subscription tiers &amp; uptime SLA.
+            </div>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setPlaybookType('IT_EXPORTER')}
-          className={`p-3 rounded-xl border text-left transition-all ${
-            playbookType === 'IT_EXPORTER'
-              ? 'bg-indigo-600/15 border-indigo-500 text-white shadow-sm'
-              : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
-          }`}
-        >
-          <span className="font-bold text-xs block mb-1">BD IT Exporter vs Foreign Client</span>
-          <span className="text-[11px] opacity-75">UAT deadlock traps, WIP recovery & 5% weekly delay fines</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setPlaybookType('NRB_CROSS_BORDER')}
+            className={`p-3 rounded-lg border text-left transition-all ${
+              playbookType === 'NRB_CROSS_BORDER'
+                ? 'bg-zinc-200 text-black font-semibold border-zinc-300 shadow-md'
+                : 'bg-black/30 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+            }`}
+          >
+            <div className="font-semibold text-xs">NRB Cross-Border JV</div>
+            <div className="text-[10px] opacity-75 mt-0.5">
+              Foreign exchange &amp; profit repatriation.
+            </div>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setPlaybookType('NRB_CROSS_BORDER')}
-          className={`p-3 rounded-xl border text-left transition-all ${
-            playbookType === 'NRB_CROSS_BORDER'
-              ? 'bg-indigo-600/15 border-indigo-500 text-white shadow-sm'
-              : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
-          }`}
-        >
-          <span className="font-bold text-xs block mb-1">NRB Cross-Border JV & Equity</span>
-          <span className="text-[11px] opacity-75">Foreign exchange repatriation, SIAC arbitration & dilution</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setPlaybookType('IT_EXPORTER')}
+            className={`p-3 rounded-lg border text-left transition-all ${
+              playbookType === 'IT_EXPORTER'
+                ? 'bg-zinc-200 text-black font-semibold border-zinc-300 shadow-md'
+                : 'bg-black/30 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+            }`}
+          >
+            <div className="font-semibold text-xs">IT Agency &amp; Team</div>
+            <div className="text-[10px] opacity-75 mt-0.5">
+              Scope creep defense &amp; milestone sign-off.
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPlaybookType('CUSTOM')}
+            className={`p-3 rounded-lg border text-left transition-all ${
+              playbookType === 'CUSTOM'
+                ? 'bg-zinc-200 text-black font-semibold border-zinc-300 shadow-md'
+                : 'bg-black/30 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+            }`}
+          >
+            <div className="font-semibold text-xs">Custom Category</div>
+            <div className="text-[10px] opacity-75 mt-0.5">
+              Define your own playbook category.
+            </div>
+          </button>
+        </div>
+
+        {/* Custom Playbook Input */}
+        {playbookType === 'CUSTOM' && (
+          <div className="mt-2.5">
+            <input
+              type="text"
+              value={customPlaybook}
+              onChange={(e) => setCustomPlaybook(e.target.value)}
+              placeholder="Enter Custom Category / Playbook (e.g. FINTECH_OUTSOURCING, HEALTHCARE_SOW)"
+              className="w-full bg-black/40 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-500 font-mono"
+            />
+          </div>
+        )}
       </div>
 
-      {/* Drag & Drop Area */}
+      {/* Drag & Drop File Zone */}
       <div
         onClick={() => fileInputRef.current?.click()}
         className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
           selectedFile
-            ? 'border-emerald-500/50 bg-emerald-950/10'
-            : 'border-slate-700 hover:border-indigo-500 bg-slate-950/40 hover:bg-slate-950/60'
+            ? 'border-emerald-600 bg-emerald-950/20'
+            : 'border-zinc-700 hover:border-zinc-500 bg-black/20 hover:bg-black/40'
         }`}
       >
         <input
@@ -132,114 +197,117 @@ export default function UploadDropzone() {
           onChange={handleFileChange}
           className="hidden"
         />
-        <div className="flex flex-col items-center justify-center gap-2">
-          {selectedFile ? (
-            <>
-              <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                <FileText className="w-5 h-5" />
-              </div>
-              <span className="text-xs font-bold text-white">{selectedFile.name}</span>
-              <span className="text-[11px] text-emerald-400 font-mono">
-                {(selectedFile.size / 1024).toFixed(1)} KB — Ready to Scan
-              </span>
-            </>
-          ) : (
-            <>
-              <div className="w-10 h-10 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
-                <UploadCloud className="w-5 h-5" />
-              </div>
-              <span className="text-xs font-bold text-slate-200">
-                Click to browse or drag & drop your contract PDF
-              </span>
-              <span className="text-[11px] text-slate-500">
-                Automatic PII Masking: Emails, phone numbers, and bank account numbers are redacted before inference.
-              </span>
-            </>
-          )}
+        <div className="flex flex-col items-center gap-2">
+          <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-300">
+            <UploadCloud className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="text-xs font-bold text-zinc-200 block">
+              {selectedFile ? selectedFile.name : 'Click or Drag & Drop Contract PDF'}
+            </span>
+            <span className="text-[11px] text-zinc-500">
+              {selectedFile
+                ? `${(selectedFile.size / 1024).toFixed(1)} KB · Ready to Ingest`
+                : 'Supports commercial agreements, MSAs, SOWs, and SLA annexes'}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Metadata Inputs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+      {/* Contract Metadata Fields */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div>
-          <label className="text-[11px] text-slate-400 block mb-1">Contract Title (Optional)</label>
+          <label className="text-[10px] uppercase font-mono text-zinc-400 block mb-1">Contract Title</label>
           <input
             type="text"
-            placeholder="e.g. Master Services Agreement 2026"
             value={contractTitle}
             onChange={(e) => setContractTitle(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+            placeholder="e.g. Master Services Agreement 2026"
+            className="w-full bg-black/40 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-500 font-sans"
           />
         </div>
         <div>
-          <label className="text-[11px] text-slate-400 block mb-1">Counterparty Entity (Optional)</label>
+          <label className="text-[10px] uppercase font-mono text-zinc-400 block mb-1">Counterparty Entity</label>
           <input
             type="text"
-            placeholder="e.g. Apex Global Solutions LLC"
             value={counterparty}
             onChange={(e) => setCounterparty(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+            placeholder="e.g. Acme Global Enterprises LLC"
+            className="w-full bg-black/40 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-500 font-sans"
+          />
+        </div>
+        <div>
+          <label className="text-[10px] uppercase font-mono text-zinc-400 block mb-1">Jurisdiction / Law</label>
+          <input
+            type="text"
+            value={jurisdiction}
+            onChange={(e) => setJurisdiction(e.target.value)}
+            placeholder="e.g. US - Delaware, UK - London, Singapore, Bangladesh"
+            className="w-full bg-black/40 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-500 font-sans"
           />
         </div>
       </div>
 
-      {/* Error Alert */}
-      {errorMsg && (
-        <div className="mt-3 p-3 rounded-lg bg-rose-950/60 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {/* Upload & Ingestion Button */}
+      {/* Upload & Run Button */}
       <button
         onClick={handleUpload}
         disabled={!selectedFile || isUploading}
-        className="w-full mt-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 transition-all"
+        className="w-full mt-4 py-3 rounded-lg bg-zinc-100 hover:bg-white text-black font-semibold text-xs flex items-center justify-center gap-2 shadow-xl hover:scale-[1.01] transition-all disabled:opacity-40"
       >
         {isUploading ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Processing Pipeline...</span>
+            <span>ANALYZING CONTRACT TOPOLOGY &amp; MATH...</span>
           </>
         ) : (
-          <span>Launch Neuro-Symbolic Ingestion Pipeline</span>
+          <span>RUN FULL PIPELINE INSPECTION &rarr;</span>
         )}
       </button>
 
-      {/* Pipeline Scanning Beam Animation */}
+      {/* Progress Stages Bar */}
       {isUploading && (
-        <div className="mt-4 p-4 rounded-xl bg-slate-950 border border-indigo-500/30 space-y-2 animate-fadeIn">
-          <span className="text-[11px] font-mono text-cyan-400 font-bold block mb-1">
-            ⚡ Automated Ingestion Stages:
+        <div className="mt-4 p-4 rounded-xl bg-black/40 border border-zinc-700/80 space-y-2">
+          <span className="text-[10px] font-mono text-zinc-400 uppercase font-bold block mb-1">
+            Pipeline Execution Telemetry:
           </span>
-          {PIPELINE_STAGES.map((st) => {
-            const Icon = st.icon;
-            const isDone = currentStage > st.id;
-            const isCurrent = currentStage === st.id;
-            return (
-              <div
-                key={st.id}
-                className={`flex items-center gap-2.5 text-xs transition-colors ${
-                  isDone
-                    ? 'text-emerald-400'
-                    : isCurrent
-                    ? 'text-cyan-300 font-bold animate-pulse'
-                    : 'text-slate-600'
-                }`}
-              >
-                {isDone ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                ) : (
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                )}
-                <span>{st.label}</span>
-              </div>
-            );
-          })}
+          <div className="space-y-1.5">
+            {PIPELINE_STAGES.map((st) => {
+              const Icon = st.icon;
+              const isCompleted = currentStage > st.id;
+              const isCurrent = currentStage === st.id;
+
+              return (
+                <div
+                  key={st.id}
+                  className={`flex items-center gap-2 text-xs transition-colors ${
+                    isCompleted
+                      ? 'text-emerald-400 font-medium'
+                      : isCurrent
+                      ? 'text-zinc-200 font-semibold animate-pulse'
+                      : 'text-zinc-600'
+                  }`}
+                >
+                  {isCompleted ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  ) : isCurrent ? (
+                    <Loader2 className="w-3.5 h-3.5 text-zinc-300 animate-spin" />
+                  ) : (
+                    <Icon className="w-3.5 h-3.5" />
+                  )}
+                  <span>{st.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="p-3 rounded-lg bg-rose-950/80 border border-rose-800 text-rose-300 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
         </div>
       )}
     </div>
   );
 }
-
