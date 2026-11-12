@@ -6,11 +6,14 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 def get_engine():
+    db_url = settings.DATABASE_URL
+    if db_url.startswith("postgres://"):
+        db_url = db_url.replace("postgres://", "postgresql://", 1)
     try:
-        engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
+        engine = create_engine(db_url, pool_pre_ping=True)
         with engine.connect() as conn:
             pass
-        logger.info(f"Successfully connected to PostgreSQL at {settings.DATABASE_URL}")
+        logger.info("Successfully connected to PostgreSQL database")
         return engine
     except Exception as e:
         logger.warning(f"Could not connect to PostgreSQL: {e}")
