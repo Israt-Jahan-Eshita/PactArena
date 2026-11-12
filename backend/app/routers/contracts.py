@@ -296,10 +296,17 @@ async def analyze_upload_contract(
 ):
     """Full End-to-End ingestion pipeline for uploaded contract PDFs and Deal-Room member assignment."""
     upload_list = []
+    seen_filenames = set()
+    candidate_files = []
     if files:
-        upload_list.extend(files)
-    if file and file not in upload_list:
-        upload_list.append(file)
+        candidate_files.extend(files)
+    if file:
+        candidate_files.append(file)
+    
+    for f in candidate_files:
+        if f and getattr(f, "filename", None) and f.filename not in seen_filenames:
+            seen_filenames.add(f.filename)
+            upload_list.append(f)
     
     if not upload_list:
         raise HTTPException(status_code=400, detail="Please select at least one contract PDF to ingest.")

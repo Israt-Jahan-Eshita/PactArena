@@ -101,8 +101,6 @@ export default function UploadDropzone() {
     selectedFiles.forEach((f) => {
       formData.append('files', f);
     });
-    // Fallback single file field for backward compatibility
-    formData.append('file', selectedFiles[0]);
 
     formData.append('title', contractTitle || selectedFiles[0].name.replace(/\.[^/.]+$/, ''));
     formData.append('playbook_type', activePlaybook);

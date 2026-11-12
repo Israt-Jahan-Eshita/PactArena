@@ -48,9 +48,9 @@ export default function DocumentIntegrationCard({ contract }: DocumentIntegratio
   const cycleCount = contract.id === 'demo-us-saas-msa' ? '1 Cycle Detected' : 'Verified DAG';
   const rulesCount = contract.playbook_used === 'IT_EXPORTER' ? '35 CUAD Rules' : '40 CUAD Rules';
 
-  const attachedFiles = contract.attached_files || [
+  const attachedFiles = Array.from(new Set(contract.attached_files || [
     `${contract.title.replace(/\s+/g, '_')}.pdf`
-  ];
+  ]));
   const members = contract.deal_members || [];
 
   const handleOpenPdf = (filename: string, e: React.MouseEvent) => {

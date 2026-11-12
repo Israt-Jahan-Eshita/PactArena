@@ -108,9 +108,10 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
   const isCritical = riskScore >= 75;
   const isModerate = riskScore >= 45 && riskScore < 75;
 
-  const attachedFiles: string[] = contract.attached_files || [
+  const rawAttachedFiles: string[] = contract.attached_files || [
     `${contract.title.replace(/\s+/g, '_')}.pdf`
   ];
+  const attachedFiles: string[] = Array.from(new Set(rawAttachedFiles));
   const members = contract.deal_members || [];
   const auditDiffs = contract.audit_diffs || [];
 
