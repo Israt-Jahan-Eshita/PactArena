@@ -8,7 +8,7 @@ from app.models.sla import SLATelemetryProfile
 from app.models.user import User
 from app.models.deal_room import AuditDiffLog
 from app.schemas.playbook import PlaybookRuleResponse, RuleUpdateRequest
-from app.auth.security import require_admin_user, get_current_user
+from app.auth.security import require_admin_user, require_current_user, get_current_user
 
 router = APIRouter(tags=["Playbook Rules & Admin Governance"])
 
@@ -17,6 +17,7 @@ router = APIRouter(tags=["Playbook Rules & Admin Governance"])
 def get_playbook_rules(
     playbook_type: Optional[str] = Query(None, description="Filter by IT_EXPORTER, NRB_CROSS_BORDER, or SAAS_VENDOR"),
     cuad_category: Optional[str] = Query(None, description="Filter by 41 CUAD v1 categories"),
+    current_user: User = Depends(require_current_user),
     db: Session = Depends(get_db)
 ):
     query = db.query(PlaybookRule)
@@ -38,15 +39,15 @@ def list_all_rules_admin(
 def update_playbook_rule(
     rule_id: str,
     update_data: RuleUpdateRequest,
-    current_user: Optional[User] = Depends(get_current_user),
+    current_user: User = Depends(require_admin_user),
     db: Session = Depends(get_db)
 ):
     rule = db.query(PlaybookRule).filter(PlaybookRule.id == rule_id).first()
     if not rule:
         raise HTTPException(status_code=404, detail="Rule not found")
     
-    actor_email = current_user.email if current_user else "admin@pactarena.ai"
-    actor_role = current_user.role if current_user else "SUPER_ADMIN"
+    actor_email = current_user.email
+    actor_role = current_user.role
     
     old_weight = rule.risk_weight
     old_active = rule.is_active
@@ -93,7 +94,7 @@ def update_playbook_rule(
 
 @router.get("/api/admin/audit-diffs")
 def list_global_audit_diffs(
-    current_user: Optional[User] = Depends(get_current_user),
+    current_user: User = Depends(require_current_user),
     db: Session = Depends(get_db)
 ):
     """Fetches global transparent audit diffs for governance transparency."""

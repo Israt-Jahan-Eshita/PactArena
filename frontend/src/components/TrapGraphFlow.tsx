@@ -84,84 +84,8 @@ export default function TrapGraphFlow({ topology, onNodeClick }: TrapGraphFlowPr
 
   const nodeTypes = useMemo(() => ({ clauseNode: CustomClauseNode }), []);
 
-  // Canonical default nodes if API returns empty
-  const defaultNodes: Node[] = useMemo(() => [
-    {
-      id: 'node-3.1',
-      type: 'clauseNode',
-      position: { x: 120, y: 70 },
-      data: {
-        clause_number: '3.1',
-        title: 'Milestone UAT Subjective Sign-Off',
-        category: 'Revenue & Withholding',
-        risk_level: 'CRITICAL',
-        risk_score: 92,
-        is_in_cycle: true,
-      },
-    },
-    {
-      id: 'node-b.4',
-      type: 'clauseNode',
-      position: { x: 420, y: 190 },
-      data: {
-        clause_number: 'Annex B.4',
-        title: 'Unlimited Revisions During UAT',
-        category: 'Scope & Termination',
-        risk_level: 'CRITICAL',
-        risk_score: 88,
-        is_in_cycle: true,
-      },
-    },
-    {
-      id: 'node-14.2',
-      type: 'clauseNode',
-      position: { x: 160, y: 310 },
-      data: {
-        clause_number: '14.2',
-        title: '5% Weekly Delay Penalty',
-        category: 'Liquidated Damages',
-        risk_level: 'CRITICAL',
-        risk_score: 95,
-        is_in_cycle: true,
-      },
-    },
-  ], []);
-
-  const defaultEdges: Edge[] = useMemo(() => [
-    {
-      id: 'edge-3.1-b.4',
-      source: 'node-3.1',
-      target: 'node-b.4',
-      animated: true,
-      label: 'SUBJECT_TO_REVISION',
-      style: { stroke: '#e11d48', strokeWidth: 2.5 },
-      labelStyle: { fill: isDark ? '#f4f4f5' : '#18181b', fontFamily: 'monospace', fontSize: 10, fontWeight: 'bold' },
-      labelBgStyle: { fill: isDark ? '#18181b' : '#ffffff', fillOpacity: 0.95, rx: 4, ry: 4 },
-    },
-    {
-      id: 'edge-b.4-14.2',
-      source: 'node-b.4',
-      target: 'node-14.2',
-      animated: true,
-      label: 'ACCRUES_PENALTY',
-      style: { stroke: '#e11d48', strokeWidth: 2.5 },
-      labelStyle: { fill: isDark ? '#f4f4f5' : '#18181b', fontFamily: 'monospace', fontSize: 10, fontWeight: 'bold' },
-      labelBgStyle: { fill: isDark ? '#18181b' : '#ffffff', fillOpacity: 0.95, rx: 4, ry: 4 },
-    },
-    {
-      id: 'edge-14.2-3.1',
-      source: 'node-14.2',
-      target: 'node-3.1',
-      animated: true,
-      label: 'BLOCKS_PAYMENT',
-      style: { stroke: '#e11d48', strokeWidth: 2.5 },
-      labelStyle: { fill: isDark ? '#f4f4f5' : '#18181b', fontFamily: 'monospace', fontSize: 10, fontWeight: 'bold' },
-      labelBgStyle: { fill: isDark ? '#18181b' : '#ffffff', fillOpacity: 0.95, rx: 4, ry: 4 },
-    },
-  ], [isDark]);
-
-  const rawNodes = Array.isArray(topology?.nodes) ? topology.nodes : defaultNodes;
-  const rawEdges = Array.isArray(topology?.edges) ? topology.edges : defaultEdges;
+  const rawNodes = Array.isArray(topology?.nodes) ? topology.nodes : [];
+  const rawEdges = Array.isArray(topology?.edges) ? topology.edges : [];
 
   const rfNodes: Node[] = useMemo(() => {
     return rawNodes.map((n: any, idx: number) => ({

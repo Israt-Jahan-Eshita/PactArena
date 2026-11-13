@@ -8,6 +8,7 @@ import { VaultProvider } from '@/context/VaultContext';
 import CursorGridBackground from '@/components/CursorGridBackground';
 import DisclaimerBanner from '@/components/DisclaimerBanner';
 import Navbar from '@/components/Navbar';
+import AuthGuard from '@/components/AuthGuard';
 import FloatingBottomDock from '@/components/FloatingBottomDock';
 import DocumentPopupVault from '@/components/DocumentPopupVault';
 import HackathonComplianceModal from '@/components/HackathonComplianceModal';
@@ -46,9 +47,9 @@ export default function RootLayout({
                 onOpenMcp={() => setMcpDrawerOpen(true)}
               />
 
-              {/* Main Viewport */}
+              {/* Main Viewport with Route Authentication Guard */}
               <main className="flex-1 w-full relative">
-                {children}
+                <AuthGuard>{children}</AuthGuard>
               </main>
 
               {/* Scroll-Lifting Floating Bottom Dock */}

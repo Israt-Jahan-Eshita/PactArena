@@ -23,7 +23,7 @@ export default function FloatingBottomDock({
   activeContractId,
 }: FloatingBottomDockProps) {
   const pathname = usePathname();
-  const { user, demoSwitch } = useAuth();
+  const { user, isDemoAccount, demoSwitch } = useAuth();
   const { findings, openVaultForContract, activeVaultContractId } = useVault();
 
   const [isLifted, setIsLifted] = useState(false);
@@ -76,8 +76,8 @@ export default function FloatingBottomDock({
     { label: 'OBLIGATIONS', href: `/obligations/${docId}` },
   ];
 
-  // Only show Floating Bottom Dock inside Contract Analysis views
-  if (!isContractRoute) {
+  // Only show Floating Bottom Dock inside Contract Analysis views for authenticated users
+  if (!isContractRoute || !user) {
     return null;
   }
 
@@ -150,20 +150,34 @@ export default function FloatingBottomDock({
             </span>
           </button>
 
-          {/* 1-Click Role Switcher */}
-          <button
-            onClick={handleRoleToggle}
-            disabled={switching}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors shadow-sm ${
-              user?.role === 'SUPER_ADMIN'
-                ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-black dark:border-zinc-100'
-                : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700'
-            }`}
-            title="Toggle between USER and SUPER_ADMIN"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
-            <span>{user?.role === 'SUPER_ADMIN' ? 'ADMIN' : 'USER'}</span>
-          </button>
+          {/* Role Indicator (1-Click Switcher strictly for Demo Accounts) */}
+          {isDemoAccount ? (
+            <button
+              onClick={handleRoleToggle}
+              disabled={switching}
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors shadow-sm ${
+                user?.role === 'SUPER_ADMIN'
+                  ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-black dark:border-zinc-100'
+                  : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-zinc-700'
+              }`}
+              title="Demo Switch: Toggle between USER and SUPER_ADMIN"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
+              <span>{user?.role === 'SUPER_ADMIN' ? 'ADMIN' : 'USER'}</span>
+            </button>
+          ) : (
+            <span
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-semibold shadow-sm ${
+                user?.role === 'SUPER_ADMIN'
+                  ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-black dark:border-zinc-100'
+                  : 'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700'
+              }`}
+              title={user?.role === 'SUPER_ADMIN' ? 'Super Admin Clearance' : 'View & Simulate Only'}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{user?.role === 'SUPER_ADMIN' ? 'ADMIN' : 'VIEW ONLY'}</span>
+            </span>
+          )}
         </div>
       </div>
 

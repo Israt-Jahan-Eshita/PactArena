@@ -15,10 +15,13 @@ import {
 import { api } from '@/lib/api';
 import LiveAgentVoiceChat from '@/components/LiveAgentVoiceChat';
 import { useVault } from '@/context/VaultContext';
+import { useAuth } from '@/context/AuthContext';
 
 export default function ArenaPage() {
   const params = useParams();
   const contractId = (params?.id as string) || 'demo-us-saas-msa';
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'SUPER_ADMIN';
 
   const [contract, setContract] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -91,6 +94,7 @@ export default function ArenaPage() {
   };
 
   const handleSaveDebate = async (clauseId: string) => {
+    if (!isAdmin) return;
     const targetClause = clauses.find((c: any) => c.id === clauseId);
     if (!targetClause) return;
 
@@ -152,16 +156,18 @@ export default function ArenaPage() {
       const options = res?.data?.options || res?.options;
       if (debate) {
         handleDebateGenerated(targetClause.id, debate, options);
-        // Automatically persist live generated AI debate & redlines to PostgreSQL
-        api.patch(`/api/contracts/${contractId}/clauses/${targetClause.id}/debate`, {
-          agent_debate: debate,
-          redline_options: options,
-        }).catch((err) => console.warn('Background auto-save debate error:', err));
+        // Only persist live generated AI debate & redlines to PostgreSQL if caller is SUPER_ADMIN
+        if (isAdmin) {
+          api.patch(`/api/contracts/${contractId}/clauses/${targetClause.id}/debate`, {
+            agent_debate: debate,
+            redline_options: options,
+          }).catch((err) => console.warn('Background auto-save debate error:', err));
 
-        setSavedDebatesMap((prev) => ({
-          ...prev,
-          [targetClause.id]: true,
-        }));
+          setSavedDebatesMap((prev) => ({
+            ...prev,
+            [targetClause.id]: true,
+          }));
+        }
       }
     } catch (err) {
       console.warn('Live Groq generation error:', err);
@@ -202,10 +208,6 @@ export default function ArenaPage() {
     if (!selectedClause || !contract) return;
     try {
       setApplyingRedline(optionKey);
-      const res = await api.patch(`/api/contracts/${contractId}/clauses/${selectedClause.id}/redline`, {
-        selected_redline: optionKey,
-        option: optionKey,
-      });
 
       const updatedClauses = (contract.clauses || []).map((c: any) => {
         if (c.id === selectedClause.id) {
@@ -217,11 +219,37 @@ export default function ArenaPage() {
         return c;
       });
 
-      setContract({
-        ...contract,
-        overall_risk_score: res.data.updated_overall_risk_score ?? contract.overall_risk_score,
-        clauses: updatedClauses,
-      });
+      if (isAdmin) {
+        // SUPER_ADMIN persists redline & recalculated overall score permanently to PostgreSQL
+        const res = await api.patch(`/api/contracts/${contractId}/clauses/${selectedClause.id}/redline`, {
+          selected_redline: optionKey,
+          option: optionKey,
+        });
+
+        setContract({
+          ...contract,
+          overall_risk_score: res.data.updated_overall_risk_score ?? contract.overall_risk_score,
+          clauses: updatedClauses,
+        });
+      } else {
+        // Standard USER runs local What-If Simulation in memory without persisting to DB
+        let totalScore = 0;
+        updatedClauses.forEach((c: any) => {
+          const base = Number(c.risk_score || 50);
+          const sel = String(c.selected_redline || 'ORIGINAL').toUpperCase();
+          if (sel === 'BALANCED') totalScore += base * 0.35;
+          else if (sel === 'AGGRESSIVE') totalScore += base * 0.20;
+          else if (sel === 'FALLBACK') totalScore += base * 0.50;
+          else totalScore += base;
+        });
+        const simulatedOverall = Math.round((totalScore / Math.max(1, updatedClauses.length)) * 10) / 10;
+
+        setContract({
+          ...contract,
+          overall_risk_score: simulatedOverall,
+          clauses: updatedClauses,
+        });
+      }
     } catch (err) {
       console.error('Failed to apply redline:', err);
     } finally {
@@ -307,6 +335,11 @@ export default function ArenaPage() {
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-semibold">
               {contract.playbook_used}
             </span>
+            {!isAdmin && (
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-800 font-bold">
+                SIMULATE MODE · NOT SAVED TO DB
+              </span>
+            )}
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-zinc-950 dark:text-zinc-100 uppercase tracking-tight">
             {contract.title}
@@ -445,7 +478,7 @@ export default function ArenaPage() {
             onDebateGenerated={(newDebate, newOptions) =>
               handleDebateGenerated(selectedClause?.id, newDebate, newOptions)
             }
-            onSaveDebate={() => handleSaveDebate(selectedClause?.id)}
+            onSaveDebate={isAdmin ? () => handleSaveDebate(selectedClause?.id) : undefined}
             isSaving={isSavingDebate}
             isAutoGenerating={Boolean(autoGeneratingMap[selectedClause?.id])}
             currentLanguage={currentLanguage}
@@ -508,7 +541,7 @@ export default function ArenaPage() {
                       : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700'
                   }`}
                 >
-                  {applyingRedline === 'AGGRESSIVE' ? 'Applying...' : selectedClause?.selected_redline === 'AGGRESSIVE' ? 'Active Protection' : 'Apply Aggressive'}
+                  {applyingRedline === 'AGGRESSIVE' ? 'Applying...' : selectedClause?.selected_redline === 'AGGRESSIVE' ? (isAdmin ? 'Active Protection' : 'Simulated Active') : (isAdmin ? 'Apply Aggressive' : 'Simulate Aggressive')}
                 </button>
               </div>
 
@@ -545,7 +578,7 @@ export default function ArenaPage() {
                       : 'bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black'
                   }`}
                 >
-                  {applyingRedline === 'BALANCED' ? 'Recalculating Risk...' : selectedClause?.selected_redline === 'BALANCED' ? 'Active Protection (Recommended)' : 'Apply Balanced (Recommended)'}
+                  {applyingRedline === 'BALANCED' ? 'Recalculating Risk...' : selectedClause?.selected_redline === 'BALANCED' ? (isAdmin ? 'Active Protection (Recommended)' : 'Simulated Active (Not Saved)') : (isAdmin ? 'Apply Balanced (Recommended)' : 'Simulate Balanced (Recommended)')}
                 </button>
               </div>
 
@@ -582,14 +615,16 @@ export default function ArenaPage() {
                       : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700'
                   }`}
                 >
-                  {applyingRedline === 'FALLBACK' ? 'Applying...' : selectedClause?.selected_redline === 'FALLBACK' ? 'Active Protection' : 'Apply Fallback'}
+                  {applyingRedline === 'FALLBACK' ? 'Applying...' : selectedClause?.selected_redline === 'FALLBACK' ? (isAdmin ? 'Active Protection' : 'Simulated Active') : (isAdmin ? 'Apply Fallback' : 'Simulate Fallback')}
                 </button>
               </div>
             </div>
           </div>
 
           <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 text-[10px] text-zinc-500 text-center font-mono font-medium">
-            APPLYING REDLINE RECALCULATES RISK SCORE
+            {isAdmin
+              ? 'APPLYING REDLINE PERSISTS & RECALCULATES RISK SCORE'
+              : 'SIMULATION MODE · CHANGES ARE PREVIEWED ONLY (NOT SAVED)'}
           </div>
         </div>
       </div>

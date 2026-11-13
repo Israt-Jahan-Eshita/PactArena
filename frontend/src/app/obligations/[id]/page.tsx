@@ -114,8 +114,8 @@ export default function ObligationsPage() {
           ? `/api/contracts/${contractId}/export-ics`
           : `/api/contracts/${contractId}/export-markdown`;
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}${endpoint}`);
-      const blob = await response.blob();
+      const response = await api.get(endpoint, { responseType: 'blob' });
+      const blob = new Blob([response.data]);
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

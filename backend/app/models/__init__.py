@@ -7,6 +7,7 @@ from app.models.graph_edge import ClauseGraphEdge
 from app.models.obligation import ContractObligation
 from app.models.mcp_log import MCPExecutionLog
 from app.models.deal_room import ContractMember, AuditDiffLog
+from app.models.vault_finding import EvidenceVaultFinding
 
 __all__ = [
     "User",
@@ -19,4 +20,5 @@ __all__ = [
     "MCPExecutionLog",
     "ContractMember",
     "AuditDiffLog",
+    "EvidenceVaultFinding",
 ]

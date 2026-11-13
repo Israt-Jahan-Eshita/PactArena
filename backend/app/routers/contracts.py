@@ -13,58 +13,65 @@ from app.models.obligation import ContractObligation
 from app.models.playbook import PlaybookRule
 from app.models.deal_room import ContractMember, AuditDiffLog
 from app.models.mcp_log import MCPExecutionLog
+from app.models.vault_finding import EvidenceVaultFinding
 from app.services.pdf_parser import extract_pdf_content
 from app.services.graph_engine import ContractGraphEngine
 from app.services.math_simulator import calculate_worst_case_exposure, run_monte_carlo_simulation
 from app.services.agent_warroom import run_3_agent_warroom_debate
 from app.services.exporter import generate_ics_calendar, generate_redlined_markdown
-from app.auth.security import get_current_user
+from app.models.user import User
+from app.auth.security import get_current_user, require_current_user, require_admin_user
 from app.routers.mcp import ensure_mcp_logs_seeded
 
 def ensure_deal_room_seeded(contract_id: str, db: Session):
-    """Auto-seeds realistic Deal-Room members and audit diffs if not present."""
+    """Dynamically seeds Deal-Room members derived from the contract's counterparty & jurisdiction if 0 members exist."""
     count = db.query(ContractMember).filter(ContractMember.contract_id == contract_id).count()
     if count == 0:
+        contract = db.query(Contract).filter(Contract.id == contract_id).first()
+        cp_name = contract.counterparty_name if contract and contract.counterparty_name else "Enterprise Counterparty"
+        slug = "".join(ch.lower() for ch in cp_name if ch.isalnum())[:18] or "counterparty"
+        jurisdiction = contract.jurisdiction if contract and contract.jurisdiction else "Delaware, USA"
+
         members = [
             ContractMember(
                 contract_id=contract_id,
                 user_email="demo@pactarena.ai",
-                full_name="Demo Developer",
+                full_name="Lead Solutions Architect",
                 deal_role="ASSIGNED_STAFF",
                 status="ACTIVE"
             ),
             ContractMember(
                 contract_id=contract_id,
-                user_email="sarah.counsel@techcore.io",
-                full_name="Sarah Jenkins (General Counsel)",
+                user_email=f"counsel@{slug}.legal",
+                full_name=f"General Counsel ({jurisdiction})",
                 deal_role="LEGAL_AUDITOR",
                 status="ACTIVE"
             ),
             ContractMember(
                 contract_id=contract_id,
-                user_email="john.vance@enterprise-client.com",
-                full_name="John Vance (Client VP of Engineering)",
+                user_email=f"vp.procurement@{slug}.com",
+                full_name=f"{cp_name} (VP Procurement)",
                 deal_role="CLIENT",
                 status="ACTIVE"
             ),
             ContractMember(
                 contract_id=contract_id,
-                user_email="ex.vendor@legacy-partner.org",
-                full_name="David Ross (Former Subcontractor)",
+                user_email=f"legacy.sub@{slug}.org",
+                full_name="External Audit Subcontractor",
                 deal_role="VENDOR",
-                status="DISABLED"  # Demonstrates soft-disable policy
+                status="DISABLED"
             )
         ]
         db.add_all(members)
-        
+
         audit_log = AuditDiffLog(
             contract_id=contract_id,
             actor_email="admin@pactarena.ai",
             actor_role="SUPER_ADMIN",
             action_type="ROOM_INITIALIZED",
             old_value=None,
-            new_value="4 Members Provisioned",
-            diff_summary="Deal-Room established under strict NDA & Ethical Wall isolation. 3 active members, 1 soft-disabled former vendor."
+            new_value=f"4 Members Provisioned ({cp_name})",
+            diff_summary=f"Deal-Room established for {cp_name} ({jurisdiction}) under strict NDA & Ethical Wall isolation."
         )
         db.add(audit_log)
         db.commit()
@@ -111,9 +118,21 @@ def prewarm_top_clause_debate(
 router = APIRouter(prefix="/api/contracts", tags=["Contracts & Risk Analysis"])
 
 @router.get("")
-def list_contracts(db: Session = Depends(get_db)):
-    """Lists all analyzed contracts."""
+def list_contracts(
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
+    """Lists all analyzed contracts with real NetworkX cycle counts and PostgreSQL rule counts."""
     contracts = db.query(Contract).order_by(Contract.created_at.desc()).all()
+
+    # Pre-aggregate active CUAD rule counts by playbook_type from PostgreSQL
+    active_rules = db.query(PlaybookRule).filter(PlaybookRule.is_active == True).all()
+    rules_by_playbook: Dict[str, int] = {}
+    for r in active_rules:
+        pb = (r.playbook_type or "SAAS_VENDOR").upper()
+        rules_by_playbook[pb] = rules_by_playbook.get(pb, 0) + 1
+    total_active_rules = len(active_rules)
+
     out = []
     for c in contracts:
         ensure_deal_room_seeded(c.id, db)
@@ -128,7 +147,38 @@ def list_contracts(db: Session = Depends(get_db)):
                 attached_files = ["Software_Development_SLA_Master.pdf", "Milestone_Delivery_Schedule.pdf", "IP_Assignment_Annexure.pdf"]
             else:
                 attached_files = [f"{c.title.replace(' ', '_')}.pdf"]
-        
+
+        # Compute exact cycle count via ContractGraphEngine
+        clauses_min = [
+            {
+                "id": cl.id,
+                "clause_number": cl.clause_number,
+                "original_text": cl.original_text,
+                "cuad_category": cl.cuad_category,
+                "risk_score": cl.risk_score,
+                "risk_level": cl.risk_level,
+                "page_number": cl.page_number
+            }
+            for cl in c.clauses
+        ]
+        edges_min = [
+            {
+                "id": ed.id,
+                "source": ed.source_clause_id,
+                "target": ed.target_clause_id,
+                "relationship_type": ed.relationship_type,
+                "is_in_cycle": ed.is_in_cycle,
+                "trap_explanation": ed.trap_explanation
+            }
+            for ed in c.graph_edges
+        ]
+        g_engine = ContractGraphEngine()
+        g_engine.build_graph(clauses_min, edges_min)
+        detected_cycles = g_engine.detect_cycles()
+
+        pb_key = (c.playbook_used or "SAAS_VENDOR").upper()
+        pb_rules_count = rules_by_playbook.get(pb_key, total_active_rules)
+
         members = [
             {
                 "id": m.id,
@@ -139,7 +189,7 @@ def list_contracts(db: Session = Depends(get_db)):
             }
             for m in c.deal_members
         ]
-        
+
         out.append({
             "id": c.id,
             "title": c.title,
@@ -149,6 +199,11 @@ def list_contracts(db: Session = Depends(get_db)):
             "overall_risk_score": c.overall_risk_score,
             "status": c.status,
             "clauses_count": len(c.clauses),
+            "edges_count": len(c.graph_edges),
+            "cycles_count": len(detected_cycles),
+            "obligations_count": len(c.obligations),
+            "active_rules_count": pb_rules_count,
+            "total_active_rules": total_active_rules,
             "attached_files": attached_files,
             "deal_members": members,
             "deal_members_count": len(members),
@@ -156,8 +211,137 @@ def list_contracts(db: Session = Depends(get_db)):
         })
     return out
 
+
+# ==============================================================================
+# Evidence Vault PostgreSQL Persistence Endpoints
+# ==============================================================================
+
+@router.get("/vault/all")
+def list_vault_findings(
+    contract_id: Optional[str] = None,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
+    """Fetches saved Evidence Vault findings from PostgreSQL."""
+    q = db.query(EvidenceVaultFinding)
+    if contract_id:
+        q = q.filter(EvidenceVaultFinding.contract_id == contract_id)
+    rows = q.order_by(EvidenceVaultFinding.timestamp_ms.desc()).all()
+    return [
+        {
+            "id": r.id,
+            "contractId": r.contract_id,
+            "type": r.finding_type,
+            "title": r.title,
+            "category": r.category,
+            "severity": r.severity,
+            "content": r.content,
+            "recommendation": r.recommendation,
+            "timestamp": r.timestamp_ms
+        }
+        for r in rows
+    ]
+
+
+@router.post("/vault/findings")
+def save_vault_finding(
+    payload: Dict[str, Any],
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
+    """Persists an Evidence Vault finding to PostgreSQL (deduplicating by contractId + title + content)."""
+    contract_id = payload.get("contractId")
+    title = (payload.get("title") or "").strip()
+    content = (payload.get("content") or "").strip()
+    if not contract_id or not title or not content:
+        raise HTTPException(status_code=400, detail="contractId, title, and content are required")
+
+    # Verify contract exists in DB before inserting FK
+    contract_exists = db.query(Contract.id).filter(Contract.id == contract_id).first()
+    if not contract_exists:
+        return {"status": "skipped_local_only", "reason": "Contract not in DB"}
+
+    existing = db.query(EvidenceVaultFinding).filter(
+        EvidenceVaultFinding.contract_id == contract_id,
+        EvidenceVaultFinding.title == title,
+        EvidenceVaultFinding.content == content
+    ).first()
+    if existing:
+        return {
+            "id": existing.id,
+            "contractId": existing.contract_id,
+            "type": existing.finding_type,
+            "title": existing.title,
+            "category": existing.category,
+            "severity": existing.severity,
+            "content": existing.content,
+            "recommendation": existing.recommendation,
+            "timestamp": existing.timestamp_ms
+        }
+
+    f_id = payload.get("id") or f"vf-{uuid.uuid4().hex[:12]}"
+    ts_ms = int(payload.get("timestamp") or int(uuid.uuid1().time // 10000))
+
+    new_row = EvidenceVaultFinding(
+        id=f_id,
+        contract_id=contract_id,
+        user_email=current_user.email,
+        finding_type=payload.get("type") or "clause",
+        title=title[:255],
+        category=(payload.get("category") or "General")[:120],
+        severity=payload.get("severity") or "HIGH",
+        content=content,
+        recommendation=payload.get("recommendation"),
+        timestamp_ms=ts_ms
+    )
+    db.add(new_row)
+    db.commit()
+    db.refresh(new_row)
+
+    return {
+        "id": new_row.id,
+        "contractId": new_row.contract_id,
+        "type": new_row.finding_type,
+        "title": new_row.title,
+        "category": new_row.category,
+        "severity": new_row.severity,
+        "content": new_row.content,
+        "recommendation": new_row.recommendation,
+        "timestamp": new_row.timestamp_ms
+    }
+
+
+@router.delete("/vault/findings/{finding_id}")
+def delete_vault_finding(
+    finding_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
+    """Deletes a specific Evidence Vault finding from PostgreSQL."""
+    row = db.query(EvidenceVaultFinding).filter(EvidenceVaultFinding.id == finding_id).first()
+    if row:
+        db.delete(row)
+        db.commit()
+    return {"status": "deleted", "id": finding_id}
+
+
+@router.delete("/{contract_id}/vault")
+def clear_contract_vault_findings(
+    contract_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
+    """Clears all Evidence Vault findings for a contract from PostgreSQL."""
+    db.query(EvidenceVaultFinding).filter(EvidenceVaultFinding.contract_id == contract_id).delete()
+    db.commit()
+    return {"status": "cleared", "contract_id": contract_id}
+
 @router.get("/{contract_id}")
-def get_contract_details(contract_id: str, db: Session = Depends(get_db)):
+def get_contract_details(
+    contract_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
     """Fetches full contract detail with clauses, debate JSON, graph topology, and simulation params."""
     contract = db.query(Contract).filter(Contract.id == contract_id).first()
     if not contract:
@@ -272,7 +456,11 @@ def get_contract_details(contract_id: str, db: Session = Depends(get_db)):
     }
 
 @router.post("/analyze-demo/{sample_id}")
-def analyze_demo_contract(sample_id: str, db: Session = Depends(get_db)):
+def analyze_demo_contract(
+    sample_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
     """1-Click Instant Demo Loader for Hackathon Judges."""
     contract = db.query(Contract).filter(Contract.id == sample_id).first()
     if not contract:
@@ -292,6 +480,7 @@ async def analyze_upload_contract(
     jurisdiction: Optional[str] = Form("State of Delaware, USA"),
     assigned_members: Optional[str] = Form(None),
     background_tasks: BackgroundTasks = BackgroundTasks(),
+    current_user: User = Depends(require_admin_user),
     db: Session = Depends(get_db)
 ):
     """Full End-to-End ingestion pipeline for uploaded contract PDFs and Deal-Room member assignment."""
@@ -323,16 +512,17 @@ async def analyze_upload_contract(
     contract_id = f"contract-{uuid.uuid4().hex[:12]}"
     contract_title = title or (file_names[0].replace(".pdf", "").replace("_", " ").title() if file_names else "Enterprise Commercial Agreement")
 
-    # Calculate default parameters from parsed length
-    v_val = 120000.0
-    r_val = 0.05 / 7.0
+    # Dynamically extract financial parameters (V, r, t_grace, L_cap, W_unpaid, P_sla) from PDF text
+    extracted_fin = parsed.get("financial_params") or {}
+    v_val = float(extracted_fin.get("V", 120000.0))
+    r_val = float(extracted_fin.get("r", 0.035 / 7.0))
     params = {
-        "V": v_val, 
-        "r": r_val, 
-        "t_grace": 0, 
-        "L_cap": 0, 
-        "W_unpaid": v_val * 0.3, 
-        "P_sla": 8000,
+        "V": v_val,
+        "r": r_val,
+        "t_grace": int(extracted_fin.get("t_grace", 0)),
+        "L_cap": float(extracted_fin.get("L_cap", 0.0)),
+        "W_unpaid": float(extracted_fin.get("W_unpaid", round(v_val * 0.25, 2))),
+        "P_sla": float(extracted_fin.get("P_sla", round(v_val * 0.05, 2))),
         "attached_files": file_names or [f"{contract_title.replace(' ', '_')}.pdf"]
     }
 
@@ -466,42 +656,40 @@ async def analyze_upload_contract(
         avg_score = sum(cl.risk_score for cl in clause_objs) / len(clause_objs)
         new_contract.overall_risk_score = round(avg_score, 1)
 
-    # Add default obligations
-    ob1 = ContractObligation(
-        contract_id=new_contract.id,
-        party="VENDOR",
-        obligation_title="Complete Technical Deliverables",
-        due_days_from_start=30,
-        recurring_cycle="ONE_OFF",
-        penalty_trigger="Delay penalty clause"
-    )
-    ob2 = ContractObligation(
-        contract_id=new_contract.id,
-        party="CLIENT",
-        obligation_title="Disburse Final Milestone Payment",
-        due_days_from_start=45,
-        recurring_cycle="ONE_OFF",
-        penalty_trigger="Statutory interest"
-    )
-    db.add_all([ob1, ob2])
+    # Dynamically persist extracted obligations from parsed contract clauses
+    extracted_obs = parsed.get("obligations") or []
+    db_obligations = []
+    for ob_data in extracted_obs:
+        db_obligations.append(
+            ContractObligation(
+                contract_id=new_contract.id,
+                party=ob_data.get("party", "VENDOR"),
+                obligation_title=ob_data.get("obligation_title", "Contractual Deliverable"),
+                due_days_from_start=int(ob_data.get("due_days_from_start", 30)),
+                recurring_cycle=ob_data.get("recurring_cycle", "ONE_OFF"),
+                penalty_trigger=ob_data.get("penalty_trigger", "Contractual compliance")
+            )
+        )
+    if db_obligations:
+        db.add_all(db_obligations)
     db.commit()
 
-    # Seed Deal-Room access members and realistic MCP execution telemetry
+    # Seed Deal-Room access members and live MCP execution telemetry
     ensure_deal_room_seeded(new_contract.id, db)
     ensure_mcp_logs_seeded(new_contract.id, db)
 
-    # Safeguard #3: Non-blocking background pre-warm for single #1 top-risk clause
-    top_clause = max(clause_objs, key=lambda c: c.risk_score, default=None)
-    if top_clause:
+    # Non-blocking background pre-warm for top 3 highest-risk clauses via live Groq LLM
+    top_clauses = sorted(clause_objs, key=lambda c: c.risk_score, reverse=True)[:3]
+    for tc in top_clauses:
         background_tasks.add_task(
             prewarm_top_clause_debate,
             new_contract.id,
-            top_clause.id,
-            top_clause.clause_number,
-            top_clause.original_text,
-            top_clause.cuad_category,
-            top_clause.risk_level,
-            top_clause.risk_score
+            tc.id,
+            tc.clause_number,
+            tc.original_text,
+            tc.cuad_category,
+            tc.risk_level,
+            tc.risk_score
         )
 
     return {
@@ -515,6 +703,7 @@ def update_selected_redline(
     contract_id: str,
     clause_id: str,
     payload: Dict[str, str],
+    current_user: User = Depends(require_admin_user),
     db: Session = Depends(get_db)
 ):
     """
@@ -555,8 +744,8 @@ def update_selected_redline(
     try:
         diff_log = AuditDiffLog(
             contract_id=contract_id,
-            actor_email="counsel@pactarena.ai",
-            actor_role="LEGAL_COUNSEL",
+            actor_email=current_user.email,
+            actor_role=current_user.role,
             action_type="REDLINE_APPLIED",
             old_value="ORIGINAL",
             new_value=new_redline,
@@ -587,6 +776,7 @@ def save_clause_debate(
     contract_id: str,
     clause_id: str,
     payload: Dict[str, Any],
+    current_user: User = Depends(require_admin_user),
     db: Session = Depends(get_db)
 ):
     """
@@ -615,11 +805,12 @@ def trigger_clause_live_debate(
     contract_id: str,
     clause_id: str,
     payload: Optional[Dict[str, Any]] = None,
+    current_user: User = Depends(require_current_user),
     db: Session = Depends(get_db)
 ):
     """
     Triggers live 3-Agent Groq debate dynamically for this clause.
-    Optionally auto-saves if save=True in payload.
+    Only persists to database when save=True and caller is SUPER_ADMIN.
     """
     clause = db.query(ContractClause).filter(ContractClause.id == clause_id, ContractClause.contract_id == contract_id).first()
     if not clause:
@@ -632,7 +823,7 @@ def trigger_clause_live_debate(
         risk_level=clause.risk_level
     )
 
-    should_save = bool(payload and payload.get("save", False))
+    should_save = bool(payload and payload.get("save", False)) and current_user.role == "SUPER_ADMIN"
     if should_save:
         clause.agent_debate_json = json.dumps(debate_res["debate"])
         clause.redline_options_json = json.dumps(debate_res["options"])
@@ -651,6 +842,7 @@ def trigger_clause_live_debate(
 def simulate_contract_exposure(
     contract_id: str,
     payload: Dict[str, Any],
+    current_user: User = Depends(require_current_user),
     db: Session = Depends(get_db)
 ):
     """
@@ -727,7 +919,11 @@ def simulate_contract_exposure(
     }
 
 @router.get("/{contract_id}/export-json")
-def export_contract_json(contract_id: str, db: Session = Depends(get_db)):
+def export_contract_json(
+    contract_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
     """Downloads Structured JSON of Obligations, Redlines, and Parameters."""
     contract = db.query(Contract).filter(Contract.id == contract_id).first()
     if not contract:
@@ -774,7 +970,11 @@ def export_contract_json(contract_id: str, db: Session = Depends(get_db)):
     )
 
 @router.get("/{contract_id}/export-ics", response_class=PlainTextResponse)
-def export_contract_ics(contract_id: str, db: Session = Depends(get_db)):
+def export_contract_ics(
+    contract_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
     """Downloads .ics RFC-5545 iCalendar file of all contract milestone dates."""
     contract = db.query(Contract).filter(Contract.id == contract_id).first()
     if not contract:
@@ -798,7 +998,11 @@ def export_contract_ics(contract_id: str, db: Session = Depends(get_db)):
     )
 
 @router.get("/{contract_id}/export-markdown", response_class=PlainTextResponse)
-def export_contract_markdown(contract_id: str, db: Session = Depends(get_db)):
+def export_contract_markdown(
+    contract_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
     """Downloads Redlined Contract Document in clean Markdown format."""
     contract = db.query(Contract).filter(Contract.id == contract_id).first()
     if not contract:
@@ -812,7 +1016,11 @@ def export_contract_markdown(contract_id: str, db: Session = Depends(get_db)):
     )
 
 @router.get("/{contract_id}/deal-room")
-def get_deal_room(contract_id: str, db: Session = Depends(get_db)):
+def get_deal_room(
+    contract_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
     """Returns all authorized members and transparent audit diff logs for this contract Deal-Room."""
     ensure_deal_room_seeded(contract_id, db)
     ensure_mcp_logs_seeded(contract_id, db)
@@ -849,8 +1057,13 @@ def get_deal_room(contract_id: str, db: Session = Depends(get_db)):
     }
 
 @router.post("/{contract_id}/deal-room/members")
-def add_deal_room_member(contract_id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
-    """Provisions a new member into this contract's isolated Deal-Room."""
+def add_deal_room_member(
+    contract_id: str,
+    payload: Dict[str, Any],
+    current_user: User = Depends(require_admin_user),
+    db: Session = Depends(get_db)
+):
+    """Provisions a new member into this contract's isolated Deal-Room (SUPER_ADMIN only)."""
     user_email = payload.get("user_email")
     full_name = payload.get("full_name") or (user_email.split("@")[0] if user_email else "Participant")
     deal_role = payload.get("deal_role", "ASSIGNED_STAFF")
@@ -869,12 +1082,12 @@ def add_deal_room_member(contract_id: str, payload: Dict[str, Any], db: Session 
 
     audit_diff = AuditDiffLog(
         contract_id=contract_id,
-        actor_email="admin@pactarena.ai",
-        actor_role="SUPER_ADMIN",
+        actor_email=current_user.email,
+        actor_role=current_user.role,
         action_type="MEMBER_ADDED",
         old_value=None,
         new_value=f"{full_name} ({user_email}) as {deal_role}",
-        diff_summary=f"SUPER_ADMIN provisioned access for {full_name} ({deal_role}) to Deal-Room under NDA."
+        diff_summary=f"{current_user.role} provisioned access for {full_name} ({deal_role}) to Deal-Room under NDA."
     )
     db.add(audit_diff)
     db.commit()
@@ -889,8 +1102,14 @@ def add_deal_room_member(contract_id: str, payload: Dict[str, Any], db: Session 
     }
 
 @router.patch("/{contract_id}/deal-room/members/{member_id}/status")
-def toggle_deal_room_member_status(contract_id: str, member_id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
-    """1-Click Soft-Toggle: toggles member status (ACTIVE <-> DISABLED/REVOKED) with audit trail preservation."""
+def toggle_deal_room_member_status(
+    contract_id: str,
+    member_id: str,
+    payload: Dict[str, Any],
+    current_user: User = Depends(require_admin_user),
+    db: Session = Depends(get_db)
+):
+    """1-Click Soft-Toggle: toggles member status (ACTIVE <-> DISABLED/REVOKED) with audit trail preservation (SUPER_ADMIN only)."""
     member = db.query(ContractMember).filter(ContractMember.id == member_id, ContractMember.contract_id == contract_id).first()
     if not member:
         raise HTTPException(status_code=404, detail="Member not found in Deal-Room")
@@ -905,12 +1124,12 @@ def toggle_deal_room_member_status(contract_id: str, member_id: str, payload: Di
     
     audit_diff = AuditDiffLog(
         contract_id=contract_id,
-        actor_email="admin@pactarena.ai",
-        actor_role="SUPER_ADMIN",
+        actor_email=current_user.email,
+        actor_role=current_user.role,
         action_type=action_type,
         old_value=f"Status: {old_status}",
         new_value=f"Status: {new_status}",
-        diff_summary=f"SUPER_ADMIN changed access status of {member.full_name} ({member.user_email}) to {new_status} (Audit log preserved)."
+        diff_summary=f"{current_user.role} changed access status of {member.full_name} ({member.user_email}) to {new_status} (Audit log preserved)."
     )
     db.add(audit_diff)
     db.commit()
@@ -926,7 +1145,11 @@ def toggle_deal_room_member_status(contract_id: str, member_id: str, payload: Di
     }
 
 @router.get("/{contract_id}/deal-room/audit-diffs")
-def get_deal_room_audit_diffs(contract_id: str, db: Session = Depends(get_db)):
+def get_deal_room_audit_diffs(
+    contract_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
     """Fetches real-time transparent audit diff feed for this contract."""
     diffs = db.query(AuditDiffLog).filter(AuditDiffLog.contract_id == contract_id).order_by(AuditDiffLog.timestamp.desc()).limit(30).all()
     return [

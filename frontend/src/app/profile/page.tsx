@@ -28,7 +28,7 @@ import { useVault } from '@/context/VaultContext';
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, logout, demoSwitch } = useAuth();
+  const { user, isDemoAccount, logout, demoSwitch } = useAuth();
   const { findings, openVaultForContract } = useVault();
   const [switching, setSwitching] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
@@ -191,33 +191,46 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* 1-Click Role Switcher */}
+          {/* 1-Click Role Switcher (Demo Accounts Only) */}
           <div className="pt-2">
-            <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-2.5">
-              <span className="text-[10px] font-mono text-zinc-600 dark:text-zinc-400 font-bold block uppercase tracking-wider">
-                QUICK ROLE SWITCHER
-              </span>
-              <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed font-normal">
-                Toggle between <strong className="text-zinc-900 dark:text-zinc-100">Standard User</strong> (deal simulation) and <strong className="text-zinc-900 dark:text-zinc-100">Super Admin</strong> (rule management).
-              </p>
-              <button
-                type="button"
-                onClick={handleRoleToggle}
-                disabled={switching}
-                className="w-full py-2 px-3 rounded-lg bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black font-bold text-xs transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {switching ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Switching Role...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Switch to {isAdmin ? 'Standard User' : 'Super Admin'} Role</span>
-                  </>
-                )}
-              </button>
-            </div>
+            {isDemoAccount ? (
+              <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-2.5">
+                <span className="text-[10px] font-mono text-zinc-600 dark:text-zinc-400 font-bold block uppercase tracking-wider">
+                  DEMO ROLE SWITCHER
+                </span>
+                <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed font-normal">
+                  Toggle between <strong className="text-zinc-900 dark:text-zinc-100">Standard User</strong> (view &amp; simulate only) and <strong className="text-zinc-900 dark:text-zinc-100">Super Admin</strong> (edit, assign &amp; save).
+                </p>
+                <button
+                  type="button"
+                  onClick={handleRoleToggle}
+                  disabled={switching}
+                  className="w-full py-2 px-3 rounded-lg bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black font-bold text-xs transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {switching ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Switching Role...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Switch to {isAdmin ? 'Standard User' : 'Super Admin'} Role</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+                <span className="text-[10px] font-mono text-zinc-600 dark:text-zinc-400 font-bold block uppercase tracking-wider">
+                  ROLE GOVERNANCE ENFORCED
+                </span>
+                <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  {isAdmin
+                    ? 'Super Admin account: Full write, assignment, rule calibration, and database persistence cleared.'
+                    : 'Standard User account: Cleared for contract inspection and live what-if simulation (changes are not saved to database).'}
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -237,12 +250,18 @@ export default function ProfilePage() {
             <div className="space-y-2.5 text-xs">
               <div className="p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 flex items-center justify-between">
                 <div>
-                  <span className="font-bold text-zinc-950 dark:text-zinc-100 block">PDF Ingestion &amp; PII Scrubbing</span>
-                  <span className="text-[11px] text-zinc-500">Autonomous PyMuPDF extraction with client-side PII masking.</span>
+                  <span className="font-bold text-zinc-950 dark:text-zinc-100 block">PDF Ingestion &amp; Deal-Room Assignment</span>
+                  <span className="text-[11px] text-zinc-500">Upload contracts, assign deal participants, and manage Ethical Walls.</span>
                 </div>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">
-                  ENABLED
-                </span>
+                {isAdmin ? (
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">
+                    FULL ACCESS
+                  </span>
+                ) : (
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-bold">
+                    ADMIN ONLY
+                  </span>
+                )}
               </div>
 
               <div className="p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 flex items-center justify-between">
@@ -257,12 +276,18 @@ export default function ProfilePage() {
 
               <div className="p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 flex items-center justify-between">
                 <div>
-                  <span className="font-bold text-zinc-950 dark:text-zinc-100 block">3-Agent Adversarial War-Room</span>
-                  <span className="text-[11px] text-zinc-500">Interrogate clauses via Opposing Counsel, Defender, and Arbiter.</span>
+                  <span className="font-bold text-zinc-950 dark:text-zinc-100 block">3-Agent War-Room &amp; Financial Simulator</span>
+                  <span className="text-[11px] text-zinc-500">Interrogate clauses, simulate redlines &amp; run Monte Carlo stress tests.</span>
                 </div>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">
-                  ENABLED
-                </span>
+                {isAdmin ? (
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">
+                    EDIT &amp; SAVE
+                  </span>
+                ) : (
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-bold">
+                    SIMULATE ONLY
+                  </span>
+                )}
               </div>
 
               <div className="p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 flex items-center justify-between">

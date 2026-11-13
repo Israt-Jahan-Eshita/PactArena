@@ -25,6 +25,12 @@ export interface ContractItem {
   overall_risk_score: number;
   status: string;
   created_at: string;
+  clauses_count?: number;
+  edges_count?: number;
+  cycles_count?: number;
+  obligations_count?: number;
+  active_rules_count?: number;
+  total_active_rules?: number;
   attached_files?: string[];
   deal_members?: { id: string; name: string; email: string; role: string; status: string }[];
   deal_members_count?: number;
@@ -45,8 +51,14 @@ export default function DocumentIntegrationCard({ contract }: DocumentIntegratio
   const isCritical = riskScore >= 75;
   const isModerate = riskScore >= 45 && riskScore < 75;
 
-  const cycleCount = contract.id === 'demo-us-saas-msa' ? '1 Cycle Detected' : 'Verified DAG';
-  const rulesCount = contract.playbook_used === 'IT_EXPORTER' ? '35 CUAD Rules' : '40 CUAD Rules';
+  const detectedCycles = typeof contract.cycles_count === 'number' ? contract.cycles_count : 0;
+  const cycleBadgeLabel =
+    detectedCycles > 0
+      ? `${detectedCycles} Cycle${detectedCycles > 1 ? 's' : ''} Detected`
+      : 'Verified DAG';
+  const clausesCount = typeof contract.clauses_count === 'number' ? contract.clauses_count : 0;
+  const activeRulesCount =
+    typeof contract.active_rules_count === 'number' ? contract.active_rules_count : 35;
 
   const attachedFiles = Array.from(new Set(contract.attached_files || [
     `${contract.title.replace(/\s+/g, '_')}.pdf`
@@ -77,13 +89,27 @@ export default function DocumentIntegrationCard({ contract }: DocumentIntegratio
       <div>
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex-1">
-            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+            <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-semibold">
                 {contract.jurisdiction}
               </span>
               <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-medium">
-                PLAYBOOK: {contract.playbook_used}
+                {contract.playbook_used} ({activeRulesCount} Rules)
               </span>
+              <span
+                className={`text-[10px] font-mono px-1.5 py-0.5 rounded border font-semibold ${
+                  detectedCycles > 0
+                    ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-400 dark:border-rose-800'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800'
+                }`}
+              >
+                {cycleBadgeLabel}
+              </span>
+              {clausesCount > 0 && (
+                <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400">
+                  · {clausesCount} Clauses
+                </span>
+              )}
             </div>
             <Link 
               href={`/contracts/${contract.id}`}

@@ -38,12 +38,26 @@
   }
 }
 
+html {
+  background-color: var(--bg-primary);
+  transition: background-color 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 body {
   color: var(--text-primary);
   background-color: var(--bg-primary);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', Helvetica, Arial, sans-serif;
   overflow-x: hidden;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.6s cubic-bezier(0.22, 1, 0.36, 1), color 0.5s ease;
+}
+
+/* Smooth black <-> white mode sweep without freezing canvas animations */
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
+  transition-duration: 0.55s !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 /* Glass and Neumorphic helper classes */

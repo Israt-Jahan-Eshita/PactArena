@@ -203,6 +203,210 @@ def parse_clauses_from_text(raw_text: str, page_boundaries: Optional[List[Tuple[
 
     return clauses
 
+
+def extract_financial_parameters(raw_text: str, clauses: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Dynamically extracts financial parameters (V, r, t_grace, L_cap, W_unpaid, P_sla)
+    from parsed PDF text and clause classifications instead of static defaults.
+    """
+    text_lower = raw_text.lower()
+
+    # 1. Extract Contract Value (V) from explicit currency patterns ($150,000, USD 250,000, etc.)
+    money_matches = re.findall(
+        r'(?:\$|usd\s*|eur\s*|gbp\s*|bdt\s*)(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{4,9}(?:\.\d{1,2})?)',
+        raw_text,
+        re.IGNORECASE
+    )
+    parsed_amounts: List[float] = []
+    for m in money_matches:
+        try:
+            val = float(m.replace(',', ''))
+            if 2000.0 <= val <= 50000000.0:
+                parsed_amounts.append(val)
+        except ValueError:
+            pass
+
+    if parsed_amounts:
+        # Use the primary commercial value (largest substantive figure or median of top figures)
+        parsed_amounts.sort(reverse=True)
+        v_val = float(parsed_amounts[0])
+    else:
+        # Scale deterministically by extracted clause count and average risk
+        v_val = round(max(45000.0, len(clauses) * 6500.0), 2)
+
+    # 2. Extract Delay Penalty Rate (r, daily fractional rate)
+    r_val = 0.035 / 7.0  # default ~0.5% per day (3.5%/week)
+    pct_match = re.search(
+        r'(\d+(?:\.\d+)?)\s*%\s*(?:per\s+|every\s+|each\s+)?(day|daily|week|weekly|month|monthly)',
+        text_lower
+    )
+    if pct_match:
+        pct = float(pct_match.group(1)) / 100.0
+        unit = pct_match.group(2)
+        if 'day' in unit or 'daily' in unit:
+            r_val = min(0.05, max(0.0005, pct))
+        elif 'week' in unit:
+            r_val = min(0.05, max(0.0005, pct / 7.0))
+        elif 'month' in unit:
+            r_val = min(0.05, max(0.0005, pct / 30.0))
+
+    # 3. Extract Grace / Cure Period (t_grace in days)
+    t_grace = 0
+    grace_match = re.search(
+        r'(?:grace\s+period|cure\s+period|right\s+to\s+cure|cure\s+within)[^\d\n]{0,30}(\d{1,2})\s*(?:business\s+|calendar\s+)?days',
+        text_lower
+    )
+    if grace_match:
+        t_grace = min(60, max(0, int(grace_match.group(1))))
+
+    # 4. Extract Liability Cap (L_cap: 0 means uncapped)
+    has_uncapped = bool(
+        re.search(r'\b(uncapped|unlimited\s+liability|without\s+limit|no\s+limitation\s+of\s+liability)\b', text_lower)
+        or any(c.get("cuad_category") == "Uncapped Liability & Indemnification" for c in clauses)
+    )
+    if has_uncapped:
+        l_cap = 0.0
+    else:
+        cap_pct_match = re.search(r'(?:cap|exceed|limited\s+to)[^\d%\n]{0,35}(\d{2,3})\s*%\s*of\s*(?:the\s+)?(?:total\s+|aggregate\s+)?fees', text_lower)
+        if cap_pct_match:
+            l_cap = round((float(cap_pct_match.group(1)) / 100.0) * v_val, 2)
+        else:
+            l_cap = round(v_val * 0.5, 2)
+
+    # 5. Extract Unpaid Milestone / Holdback Exposure (W_unpaid) & SLA Penalty (P_sla)
+    holdback_match = re.search(r'(\d{1,2}(?:\.\d+)?)\s*%\s*(?:holdback|retention|withheld|final\s+milestone)', text_lower)
+    if holdback_match:
+        w_unpaid = round(v_val * (float(holdback_match.group(1)) / 100.0), 2)
+    else:
+        w_unpaid = round(v_val * 0.25, 2)
+
+    has_sla = any(c.get("cuad_category") == "SLA & Engineering Capacity" for c in clauses)
+    if len(parsed_amounts) > 1 and parsed_amounts[-1] < v_val * 0.25:
+        p_sla = float(parsed_amounts[-1])
+    else:
+        p_sla = round(v_val * (0.06 if has_sla else 0.03), 2)
+
+    return {
+        "V": v_val,
+        "r": r_val,
+        "t_grace": t_grace,
+        "L_cap": l_cap,
+        "W_unpaid": w_unpaid,
+        "P_sla": p_sla
+    }
+
+
+def extract_dynamic_obligations(clauses: List[Dict[str, Any]], raw_text: str = "") -> List[Dict[str, Any]]:
+    """
+    Dynamically extracts operational and commercial obligations from parsed contract clauses
+    by inspecting deadlines, notice periods, payment terms, and CUAD risk categories.
+    """
+    obligations: List[Dict[str, Any]] = []
+    seen_titles = set()
+
+    for idx, cl in enumerate(clauses):
+        c_num = cl.get("clause_number", f"{idx + 1}.0")
+        c_title = cl.get("title", "Contractual Commitment")
+        c_text = cl.get("text", "")
+        c_cat = cl.get("cuad_category", "Operational Commitment")
+        t_low = c_text.lower()
+
+        # Determine responsible party from clause text
+        if re.search(r'\b(client\s+shall|customer\s+shall|company\s+shall\s+pay|client\s+agrees)\b', t_low):
+            party = "CLIENT"
+        elif re.search(r'\b(each\s+party|both\s+parties|mutual)\b', t_low):
+            party = "MUTUAL"
+        else:
+            party = "VENDOR"
+
+        # Detect day/hour deadlines in clause
+        due_days: Optional[int] = None
+        day_match = re.search(r'(?:within|net[\s\-]*|after|no\s+later\s+than|at\s+least)\s*(\d{1,3})\s*(?:business\s+|calendar\s+)?days', t_low)
+        hour_match = re.search(r'(\d{1,3})\s*hours', t_low)
+        month_match = re.search(r'(\d{1,2})\s*months', t_low)
+
+        if day_match:
+            due_days = max(1, min(365, int(day_match.group(1))))
+        elif hour_match:
+            hrs = int(hour_match.group(1))
+            due_days = max(1, round(hrs / 24))
+        elif month_match:
+            due_days = max(7, min(365, int(month_match.group(1)) * 30))
+
+        # Detect recurrence
+        if re.search(r'\b(weekly|each\s+week|per\s+week)\b', t_low):
+            cycle = "WEEKLY"
+        elif re.search(r'\b(monthly|each\s+month|per\s+month)\b', t_low):
+            cycle = "MONTHLY"
+        elif re.search(r'\b(quarterly|each\s+quarter)\b', t_low):
+            cycle = "QUARTERLY"
+        elif re.search(r'\b(annual|annually|yearly)\b', t_low):
+            cycle = "ANNUAL"
+        elif re.search(r'\b(24/7|continuous|uptime|incident\s+response)\b', t_low):
+            cycle = "CONTINUOUS"
+        else:
+            cycle = "ONE_OFF"
+
+        # Include clause if it has an explicit time window or belongs to an actionable category
+        actionable_cats = {
+            "Uncapped Liability & Indemnification",
+            "IP Ownership & License Assignment",
+            "Payment Terms & Holdback",
+            "UAT & Acceptance Conditioning",
+            "SLA & Engineering Capacity",
+            "Unilateral Termination",
+            "Compliance, Privacy & Security Audit",
+            "Scope Creep & Change Control",
+            "Cross-Border Tax & FX Risk",
+        }
+        if due_days is not None or c_cat in actionable_cats:
+            if due_days is None:
+                due_days = min(90, 14 + idx * 7)
+
+            clean_title = f"Clause {c_num}: {c_title[:65]}"
+            if clean_title in seen_titles:
+                continue
+            seen_titles.add(clean_title)
+
+            # Derive penalty trigger from clause category and text
+            if "penalty" in t_low or "liquidated" in t_low:
+                trigger = f"Liquidated damages under Clause {c_num}"
+            elif "withhold" in t_low or "holdback" in t_low:
+                trigger = f"Milestone payment holdback (Clause {c_num})"
+            elif "terminat" in t_low:
+                trigger = f"Termination for cause / breach (Clause {c_num})"
+            elif "sla" in t_low or "uptime" in t_low:
+                trigger = f"SLA service credit / penalty (Clause {c_num})"
+            else:
+                trigger = f"{c_cat} enforcement (Clause {c_num})"
+
+            obligations.append({
+                "party": party,
+                "obligation_title": clean_title,
+                "due_days_from_start": due_days,
+                "recurring_cycle": cycle,
+                "penalty_trigger": trigger
+            })
+
+        if len(obligations) >= 8:
+            break
+
+    # Fallback if document had zero actionable clauses: derive from first 2 extracted clauses
+    if not obligations and clauses:
+        for idx, cl in enumerate(clauses[:2]):
+            c_num = cl.get("clause_number", f"{idx + 1}.0")
+            c_title = cl.get("title", "Contractual Deliverable")
+            obligations.append({
+                "party": "VENDOR" if idx == 0 else "CLIENT",
+                "obligation_title": f"Clause {c_num}: {c_title[:65]}",
+                "due_days_from_start": 15 * (idx + 1),
+                "recurring_cycle": "ONE_OFF",
+                "penalty_trigger": f"Clause {c_num} compliance review"
+            })
+
+    return obligations
+
+
 def extract_pdf_content(file_bytes: bytes) -> Dict[str, Any]:
     """
     Hybrid PDF extraction using PyMuPDF (fitz) for sub-second text/table parsing,
@@ -244,6 +448,8 @@ def extract_pdf_content(file_bytes: bytes) -> Dict[str, Any]:
 
     anonymized_text = anonymize_pii(combined_text)
     clauses = parse_clauses_from_text(anonymized_text, page_boundaries)
+    financial_params = extract_financial_parameters(combined_text, clauses)
+    dynamic_obligations = extract_dynamic_obligations(clauses, combined_text)
 
     return {
         "page_count": len(doc),
@@ -251,5 +457,7 @@ def extract_pdf_content(file_bytes: bytes) -> Dict[str, Any]:
         "anonymized_text": anonymized_text,
         "clauses": clauses,
         "tables": extracted_tables,
-        "has_scanned_images": has_scanned_images
+        "has_scanned_images": has_scanned_images,
+        "financial_params": financial_params,
+        "obligations": dynamic_obligations
     }

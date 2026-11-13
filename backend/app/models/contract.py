@@ -26,3 +26,4 @@ class Contract(Base):
     mcp_logs = relationship("MCPExecutionLog", back_populates="contract", cascade="all, delete-orphan")
     deal_members = relationship("ContractMember", back_populates="contract", cascade="all, delete-orphan")
     audit_diff_logs = relationship("AuditDiffLog", back_populates="contract", cascade="all, delete-orphan", order_by="AuditDiffLog.timestamp.desc()")
+    vault_findings = relationship("EvidenceVaultFinding", back_populates="contract", cascade="all, delete-orphan", order_by="EvidenceVaultFinding.timestamp_ms.desc()")

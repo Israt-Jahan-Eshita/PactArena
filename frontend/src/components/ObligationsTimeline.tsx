@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { Calendar, Download, FileJson, FileText, Clock, AlertTriangle } from 'lucide-react';
 
+import { api } from '@/lib/api';
+
 interface Obligation {
   id?: string;
   party: string;
@@ -33,8 +35,8 @@ export default function ObligationsTimeline({
           ? `/api/contracts/${contractId}/export-ics`
           : `/api/contracts/${contractId}/export-markdown`;
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}${endpoint}`);
-      const blob = await response.blob();
+      const response = await api.get(endpoint, { responseType: 'blob' });
+      const blob = new Blob([response.data]);
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

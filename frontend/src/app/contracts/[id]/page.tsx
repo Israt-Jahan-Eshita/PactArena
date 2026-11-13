@@ -245,7 +245,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
               className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-950 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black text-[11px] font-bold transition-all shadow-sm"
             >
               <UserPlus className="w-3.5 h-3.5" />
-              <span>Assign / Manage</span>
+              <span>{isAdmin ? 'Assign / Manage' : 'View Deal-Room'}</span>
             </button>
           </div>
 

@@ -28,7 +28,8 @@ import {
 import { api } from '@/lib/api';
 
 export default function AdminPage() {
-  const { user, demoSwitch } = useAuth();
+  const { user, isDemoAccount, demoSwitch } = useAuth();
+  const isAdmin = user?.role === 'SUPER_ADMIN';
   const [rules, setRules] = useState<any[]>([]);
   const [telemetry, setTelemetry] = useState<any>(null);
   const [auditDiffs, setAuditDiffs] = useState<any[]>([]);
@@ -81,13 +82,7 @@ export default function AdminPage() {
   };
 
   const handleOpenEdit = async (rule: any) => {
-    if (user?.role !== 'SUPER_ADMIN') {
-      try {
-        await demoSwitch('SUPER_ADMIN');
-      } catch (err) {
-        console.warn('Failed to elevate to SUPER_ADMIN:', err);
-      }
-    }
+    if (!isAdmin) return;
     setEditingRule(rule);
     setEditForm({
       rule_title: rule.rule_title || '',
@@ -101,15 +96,7 @@ export default function AdminPage() {
 
   const handleSaveRuleEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingRule) return;
-
-    if (user?.role !== 'SUPER_ADMIN') {
-      try {
-        await demoSwitch('SUPER_ADMIN');
-      } catch (err) {
-        console.warn('Failed to elevate to SUPER_ADMIN:', err);
-      }
-    }
+    if (!editingRule || !isAdmin) return;
 
     setSavingEdit(true);
     setEditNotice(null);
@@ -139,13 +126,7 @@ export default function AdminPage() {
   };
 
   const handleToggleActive = async (rule: any) => {
-    if (user?.role !== 'SUPER_ADMIN') {
-      try {
-        await demoSwitch('SUPER_ADMIN');
-      } catch (err) {
-        console.warn('Failed to elevate to SUPER_ADMIN:', err);
-      }
-    }
+    if (!isAdmin) return;
     setUpdatingId(rule.id);
     try {
       const res = await api.put(`/api/admin/rules/${rule.id}`, {
@@ -163,13 +144,7 @@ export default function AdminPage() {
   };
 
   const handleWeightChange = async (rule: any, newWeight: number) => {
-    if (user?.role !== 'SUPER_ADMIN') {
-      try {
-        await demoSwitch('SUPER_ADMIN');
-      } catch (err) {
-        console.warn('Failed to elevate to SUPER_ADMIN:', err);
-      }
-    }
+    if (!isAdmin) return;
     setUpdatingId(rule.id);
     try {
       const res = await api.put(`/api/admin/rules/${rule.id}`, {
@@ -228,13 +203,21 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {user?.role !== 'SUPER_ADMIN' ? (
-          <button
-            onClick={() => demoSwitch('SUPER_ADMIN')}
-            className="px-3.5 py-2 rounded-lg bg-zinc-950 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black font-bold font-mono text-xs flex items-center gap-1.5 transition-all shadow-md"
-          >
-            <span>Activate Super Admin Mode</span>
-          </button>
+        {!isAdmin ? (
+          <div className="flex items-center gap-2">
+            <span className="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-mono font-bold flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5" />
+              <span>VIEW ONLY (ADMIN REQUIRED TO EDIT)</span>
+            </span>
+            {isDemoAccount && (
+              <button
+                onClick={() => demoSwitch('SUPER_ADMIN')}
+                className="px-3.5 py-2 rounded-lg bg-zinc-950 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black font-bold font-mono text-xs flex items-center gap-1.5 transition-all shadow-md"
+              >
+                <span>Switch to Demo Super Admin</span>
+              </button>
+            )}
+          </div>
         ) : (
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-xs font-mono font-bold text-zinc-800 dark:text-zinc-200">
             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -437,9 +420,10 @@ export default function AdminPage() {
                             type="range"
                             min="1"
                             max="10"
+                            disabled={!isAdmin}
                             value={r.risk_weight}
                             onChange={(e) => handleWeightChange(r, parseInt(e.target.value))}
-                            className="w-20 accent-black dark:accent-white cursor-pointer"
+                            className={`w-20 accent-black dark:accent-white ${isAdmin ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`}
                           />
                           <span
                             className={`font-mono font-bold text-[11px] px-1.5 py-0.2 rounded ${
@@ -458,13 +442,15 @@ export default function AdminPage() {
                         <button
                           type="button"
                           onClick={() => handleToggleActive(r)}
-                          disabled={updatingId === r.id}
-                          className={`group inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-bold transition-all shadow-sm cursor-pointer border ${
+                          disabled={!isAdmin || updatingId === r.id}
+                          className={`group inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-bold transition-all shadow-sm border ${
+                            !isAdmin ? 'opacity-60 cursor-not-allowed ' : 'cursor-pointer '
+                          }${
                             r.is_active
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700/80 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300'
                               : 'bg-zinc-100 text-zinc-600 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-300'
                           }`}
-                          title={r.is_active ? 'Click to Disable rule' : 'Click to Enable rule'}
+                          title={!isAdmin ? 'Super Admin privilege required' : r.is_active ? 'Click to Disable rule' : 'Click to Enable rule'}
                         >
                           <span
                             className={`w-2 h-2 rounded-full transition-colors ${
@@ -486,23 +472,30 @@ export default function AdminPage() {
                           {/* Dedicated Edit Rule Button */}
                           <button
                             onClick={() => handleOpenEdit(r)}
-                            className="px-3 py-1.5 rounded-lg text-xs font-bold font-mono bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-100 dark:border-zinc-700 transition-all shadow-sm flex items-center gap-1.5"
-                            title="Edit rule title, weight, regex and gold standard redline"
+                            disabled={!isAdmin}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold font-mono border transition-all shadow-sm flex items-center gap-1.5 ${
+                              !isAdmin
+                                ? 'opacity-40 cursor-not-allowed bg-zinc-100 text-zinc-400 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:border-zinc-700'
+                                : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-100 dark:border-zinc-700'
+                            }`}
+                            title={!isAdmin ? 'Super Admin required to edit rule' : 'Edit rule title, weight, regex and gold standard redline'}
                           >
                             <Edit3 className="w-3.5 h-3.5" />
-                            <span>Edit</span>
+                            <span>{!isAdmin ? 'Locked' : 'Edit'}</span>
                           </button>
 
                           {/* Dedicated Enable/Disable Button */}
                           <button
                             onClick={() => handleToggleActive(r)}
-                            disabled={updatingId === r.id}
+                            disabled={!isAdmin || updatingId === r.id}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition-all shadow-sm flex items-center gap-1.5 ${
-                              r.is_active
+                              !isAdmin
+                                ? 'opacity-40 cursor-not-allowed bg-zinc-100 text-zinc-400 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:border-zinc-700'
+                                : r.is_active
                                 ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 dark:bg-rose-950/70 dark:hover:bg-rose-900 dark:text-rose-300 dark:border-rose-800'
                                 : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 dark:bg-emerald-950/70 dark:hover:bg-emerald-900 dark:text-emerald-300 dark:border-emerald-800'
                             }`}
-                            title={r.is_active ? 'Disable rule globally' : 'Enable rule globally'}
+                            title={!isAdmin ? 'Super Admin required' : r.is_active ? 'Disable rule globally' : 'Enable rule globally'}
                           >
                             {updatingId === r.id ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />

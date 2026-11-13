@@ -20,3 +20,22 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Response interceptor to handle 401 Unauthorized globally
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (typeof window !== 'undefined' && error?.response?.status === 401) {
+      const requestUrl = error?.config?.url || '';
+      // Avoid redirect loop on login/register/demo-switch endpoints
+      if (
+        !requestUrl.includes('/api/auth/login') &&
+        !requestUrl.includes('/api/auth/register') &&
+        !requestUrl.includes('/api/auth/demo-switch')
+      ) {
+        localStorage.removeItem('pactarena_token');
+        window.dispatchEvent(new Event('pactarena:unauthorized'));
+      }
+    }
+    return Promise.reject(error);
+  }
+);

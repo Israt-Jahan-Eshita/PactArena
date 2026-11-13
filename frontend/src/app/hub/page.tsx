@@ -17,8 +17,11 @@ import { api } from '@/lib/api';
 import DocumentIntegrationCard, { ContractItem } from '@/components/DocumentIntegrationCard';
 import UploadDropzone from '@/components/UploadDropzone';
 import { useVault } from '@/context/VaultContext';
+import { useAuth } from '@/context/AuthContext';
 
 export default function HubPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'SUPER_ADMIN';
   const [contracts, setContracts] = useState<ContractItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -119,13 +122,23 @@ export default function HubPage() {
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
           </button>
-          <button
-            onClick={() => setShowUploadModal(!showUploadModal)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-black hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-bold text-xs tracking-wide transition-all shadow-md"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{showUploadModal ? 'Hide Dropzone' : 'Ingest Custom PDF'}</span>
-          </button>
+          {isAdmin ? (
+            <button
+              onClick={() => setShowUploadModal(!showUploadModal)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-black hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-bold text-xs tracking-wide transition-all shadow-md"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{showUploadModal ? 'Hide Dropzone' : 'Ingest Custom PDF'}</span>
+            </button>
+          ) : (
+            <span
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 text-xs font-mono font-semibold"
+              title="Only Super Admin can ingest new contracts or assign Deal-Room access"
+            >
+              <FolderLock className="w-3.5 h-3.5" />
+              <span>View &amp; Simulate Mode (Admin Upload)</span>
+            </span>
+          )}
         </div>
       </div>
 

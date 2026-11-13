@@ -33,6 +33,9 @@ function LoginContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const redirectTarget = searchParams.get('redirect');
+  const safeRedirect = redirectTarget && redirectTarget.startsWith('/') ? redirectTarget : null;
+
   useEffect(() => {
     const tab = searchParams.get('tab');
     if (tab === 'register') {
@@ -61,8 +64,8 @@ function LoginContent() {
         setSuccessMsg('Authentication successful! Redirecting...');
       }
       setTimeout(() => {
-        router.push('/hub');
-      }, 500);
+        router.push(safeRedirect || '/hub');
+      }, 400);
     } catch (err: any) {
       setErrorMsg(err.response?.data?.detail || 'Authentication failed. Please verify credentials.');
     } finally {
@@ -77,8 +80,8 @@ function LoginContent() {
       await demoSwitch(role);
       setSuccessMsg(`Signed in as ${role === 'SUPER_ADMIN' ? 'Super Admin' : 'Demo User'}! Redirecting...`);
       setTimeout(() => {
-        router.push(role === 'SUPER_ADMIN' ? '/admin' : '/hub');
-      }, 500);
+        router.push(safeRedirect || (role === 'SUPER_ADMIN' ? '/admin' : '/hub'));
+      }, 400);
     } catch (err: any) {
       setErrorMsg('Demo sign-in failed. Please verify the backend service is running.');
     } finally {

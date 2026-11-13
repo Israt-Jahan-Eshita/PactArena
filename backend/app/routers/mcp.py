@@ -6,69 +6,60 @@ from typing import Dict, Any, List
 
 from app.database import get_db
 from app.models.mcp_log import MCPExecutionLog
+from app.models.contract import Contract
+from app.models.user import User
+from app.auth.security import require_current_user
 from app.mcp_server.registry import MCP_TOOLS_REGISTRY
 from app.mcp_server.executor import execute_mcp_tool
 
 router = APIRouter(prefix="/api/mcp", tags=["Model Context Protocol (MCP)"])
 
 def ensure_mcp_logs_seeded(contract_id: str, db: Session):
-    """Auto-seeds realistic MCP verification telemetry if 0 logs exist for this contract."""
+    """Executes all 5 real MCP tools dynamically against the contract if 0 logs exist."""
     existing_count = db.query(MCPExecutionLog).filter(
         MCPExecutionLog.contract_id == contract_id
     ).count()
     if existing_count > 0:
         return
 
-    now = datetime.utcnow()
-    sample_tools = [
-        {
-            "tool_name": "lookup_cuad_playbook_rules",
-            "input": {"category": "Liquidated Damages", "playbook_type": "SAAS_VENDOR", "clause_number": "14.2"},
-            "output": {"matched_count": 3, "rules": [{"rule_code": "CUAD-14.2", "cuad_category": "Liquidated Damages", "rule_title": "5% Weekly Delay Penalty Trap", "risk_weight": 9}]},
-            "ms": 3.4,
-            "delta": 28
-        },
-        {
-            "tool_name": "check_engineering_sla_capacity",
-            "input": {"promised_resolution_hours": 4.0, "org_name": "TechCore Agency (Engineering Team)"},
-            "output": {"org_name": "TechCore Agency", "promised_hours": 4.0, "historical_mean_hours": 6.5, "breach_probability_pct": 82.4, "is_safe": False, "verdict": "HIGH_RISK_BREACH_IMMINENT"},
-            "ms": 4.2,
-            "delta": 22
-        },
-        {
-            "tool_name": "analyze_clause_dependency_graph",
-            "input": {"contract_id": contract_id, "algorithm": "Tarjan SCC & nx.condensation"},
-            "output": {"has_circular_deadlock": True, "detected_cycles": [["3.1", "Annex B.4", "14.2"]], "domino_chain": ["3.1", "6.1", "14.2"]},
-            "ms": 5.8,
-            "delta": 15
-        },
-        {
-            "tool_name": "simulate_financial_exposure_curve",
-            "input": {"contract_value": 150000, "delay_days": 14, "scope_creep_pct": 0.15},
-            "output": {"deterministic_e_worst": 67500, "p50_median_var": 54200, "p95_worst_var": 89400, "risk_reduction_pct": 51.6},
-            "ms": 7.9,
-            "delta": 9
-        },
-        {
-            "tool_name": "generate_obligations_schedule",
-            "input": {"contract_id": contract_id, "format": "RFC-5545 iCalendar"},
-            "output": {"total_obligations": 5, "calendar_format": "RFC-5545", "status": "SYNCHRONIZED"},
-            "ms": 2.8,
-            "delta": 2
-        }
+    contract = db.query(Contract).filter(Contract.id == contract_id).first()
+    playbook_type = contract.playbook_used if contract else "SAAS_VENDOR"
+    params = json.loads(contract.extracted_parameters_json) if (contract and contract.extracted_parameters_json) else {}
+    v_val = float(params.get("V", 120000.0))
+    r_val = float(params.get("r", 0.05 / 7.0))
+
+    top_clause = None
+    if contract and contract.clauses:
+        top_clause = max(contract.clauses, key=lambda c: c.risk_score, default=None)
+
+    top_cat = top_clause.cuad_category if top_clause else "Liquidated Damages"
+    top_text = (top_clause.original_text[:250] if top_clause and top_clause.original_text else "")
+
+    live_invocations = [
+        (
+            "lookup_cuad_playbook_rules",
+            {"category": top_cat, "playbook_type": playbook_type, "clause_text": top_text}
+        ),
+        (
+            "check_engineering_sla_capacity",
+            {"promised_resolution_hours": 4.0, "org_name": contract.counterparty_name if contract else "TechCore Agency"}
+        ),
+        (
+            "analyze_clause_dependency_graph",
+            {"contract_id": contract_id}
+        ),
+        (
+            "simulate_financial_exposure_curve",
+            {"contract_value": v_val, "delay_days": 14, "scope_creep_pct": 0.15, "penalty_rate_daily": r_val}
+        ),
+        (
+            "generate_obligations_schedule",
+            {"contract_id": contract_id}
+        ),
     ]
 
-    for item in sample_tools:
-        log = MCPExecutionLog(
-            contract_id=contract_id,
-            tool_name=item["tool_name"],
-            input_payload_json=json.dumps(item["input"]),
-            output_payload_json=json.dumps(item["output"]),
-            execution_time_ms=item["ms"],
-            timestamp=now - timedelta(minutes=item["delta"])
-        )
-        db.add(log)
-    db.commit()
+    for tool_name, tool_payload in live_invocations:
+        execute_mcp_tool(tool_name, tool_payload, contract_id=contract_id, db=db)
 
 @router.get("/tools")
 def get_mcp_tools():
@@ -83,6 +74,7 @@ def get_mcp_tools():
 @router.post("/execute")
 def execute_tool(
     payload: Dict[str, Any] = Body(..., examples=[{"tool_name": "check_engineering_sla_capacity", "parameters": {"promised_resolution_hours": 4.0}}]),
+    current_user: User = Depends(require_current_user),
     db: Session = Depends(get_db)
 ):
     """Allows live manual execution of any MCP tool with millisecond telemetry recording."""
@@ -96,7 +88,10 @@ def execute_tool(
     return execute_mcp_tool(tool_name, params, contract_id=contract_id, db=db)
 
 @router.get("/execution-logs")
-def get_all_execution_logs(db: Session = Depends(get_db)):
+def get_all_execution_logs(
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
     """Fetches real-time MCP execution telemetry across all contracts."""
     ensure_mcp_logs_seeded("demo-us-saas-msa", db)
     logs = db.query(MCPExecutionLog).order_by(MCPExecutionLog.timestamp.desc()).limit(25).all()
@@ -114,7 +109,11 @@ def get_all_execution_logs(db: Session = Depends(get_db)):
     ]
 
 @router.get("/logs/{contract_id}")
-def get_mcp_logs(contract_id: str, db: Session = Depends(get_db)):
+def get_mcp_logs(
+    contract_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
     """Fetches real-time MCP execution telemetry and audit trail for a contract."""
     ensure_mcp_logs_seeded(contract_id, db)
     logs = db.query(MCPExecutionLog).filter(

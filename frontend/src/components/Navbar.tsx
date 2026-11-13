@@ -53,24 +53,28 @@ export default function Navbar({ onOpenMcp, onOpenCompliance }: NavbarProps) {
           >
             Home
           </Link>
-          <Link
-            href="/hub"
-            className="px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            Document Hub
-          </Link>
-          <Link
-            href="/admin"
-            className="px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            Rules Engine
-          </Link>
-          <Link
-            href="/profile"
-            className="px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            Profile
-          </Link>
+          {user && (
+            <>
+              <Link
+                href="/hub"
+                className="px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              >
+                Document Hub
+              </Link>
+              <Link
+                href="/admin"
+                className="px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              >
+                Rules Engine
+              </Link>
+              <Link
+                href="/profile"
+                className="px-3 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              >
+                Profile
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Right Controls: Theme Toggle, MCP Telemetry, 8/8 Compliance, User Profile Circle & Logout */}
@@ -84,8 +88,8 @@ export default function Navbar({ onOpenMcp, onOpenCompliance }: NavbarProps) {
             {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-zinc-700" />}
           </button>
 
-          {/* Upper Bar: MCP Telemetry Drawer Trigger */}
-          {onOpenMcp && (
+          {/* Upper Bar: MCP Telemetry Drawer Trigger (Authenticated Only) */}
+          {user && onOpenMcp && (
             <button
               onClick={onOpenMcp}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 text-xs font-mono font-semibold transition-all shadow-sm"

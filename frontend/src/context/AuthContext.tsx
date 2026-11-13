@@ -15,6 +15,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   loading: boolean;
+  isDemoAccount: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (fullName: string, email: string, password: string, orgType?: string) => Promise<void>;
   logout: () => void;
@@ -46,10 +47,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Hydrate user on mount, or auto-login with demo account if user has not explicitly signed out
   useEffect(() => {
     const initAuth = async () => {
-      const isLoggedOut = localStorage.getItem('pactarena_logged_out');
       const savedToken = localStorage.getItem('pactarena_token');
 
       if (savedToken) {
@@ -58,16 +57,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const res = await api.get('/api/auth/me');
           setUser(normalizeUserData(res.data));
         } catch (e) {
-          // Token expired, re-check login status
-          if (!isLoggedOut) {
-            await autoDemoLogin();
-          } else {
-            setUser(null);
-            setToken(null);
-          }
+          // Invalid or expired JWT — enforce signed-out state
+          localStorage.removeItem('pactarena_token');
+          setUser(null);
+          setToken(null);
         }
-      } else if (!isLoggedOut) {
-        await autoDemoLogin();
       } else {
         setUser(null);
         setToken(null);
@@ -76,19 +70,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     initAuth();
-  }, []);
 
-  const autoDemoLogin = async () => {
-    try {
-      const res = await api.post('/api/auth/demo-switch', { target_role: 'USER' });
-      const data = res.data;
-      localStorage.setItem('pactarena_token', data.access_token);
-      setToken(data.access_token);
-      setUser(normalizeUserData(data));
-    } catch (err) {
-      console.warn('Auto demo login failed:', err);
-    }
-  };
+    const handleUnauthorized = () => {
+      localStorage.removeItem('pactarena_token');
+      setToken(null);
+      setUser(null);
+    };
+
+    window.addEventListener('pactarena:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('pactarena:unauthorized', handleUnauthorized);
+  }, []);
 
   const login = async (email: string, password: string) => {
     localStorage.removeItem('pactarena_logged_out');
@@ -105,7 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       full_name: fullName,
       email,
       password,
-      organization_type: orgType
+      organization_type: orgType,
     });
     const data = res.data;
     localStorage.setItem('pactarena_token', data.access_token);
@@ -129,8 +120,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   };
 
+  const isDemoAccount =
+    user?.email === 'demo@pactarena.ai' || user?.email === 'admin@pactarena.ai';
+
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, demoSwitch }}>
+    <AuthContext.Provider
+      value={{ user, token, loading, isDemoAccount, login, register, logout, demoSwitch }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -143,4 +139,3 @@ export function useAuth() {
   }
   return context;
 }
-

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { api } from '@/lib/api';
 
 export interface VaultFinding {
   id: string;
@@ -54,11 +55,23 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
   const [isVaultOpen, setIsVaultOpen] = useState<boolean>(false);
   const [activeVaultContractId, setActiveVaultContractId] = useState<string>('');
 
+  const persistFindings = useCallback((updated: VaultFinding[]) => {
+    setFindings(updated);
+    try {
+      localStorage.setItem('pactarena_vault_findings', JSON.stringify(updated));
+    } catch {
+      // Ignore quota errors
+    }
+  }, []);
+
+  // Load initial cache from localStorage and sync with PostgreSQL backend when authenticated
   useEffect(() => {
+    let localItems: VaultFinding[] = [];
     try {
       const stored = localStorage.getItem('pactarena_vault_findings');
       if (stored) {
-        setFindings(JSON.parse(stored));
+        localItems = JSON.parse(stored);
+        setFindings(localItems);
       }
       const storedAutoSave = localStorage.getItem('pactarena_vault_autosave');
       if (storedAutoSave !== null) {
@@ -67,16 +80,48 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore localStorage parse errors
     }
-  }, []);
 
-  const persistFindings = (updated: VaultFinding[]) => {
-    setFindings(updated);
-    try {
-      localStorage.setItem('pactarena_vault_findings', JSON.stringify(updated));
-    } catch {
-      // Ignore quota errors
-    }
-  };
+    const syncWithDatabase = async () => {
+      if (typeof window === 'undefined') return;
+      const token = localStorage.getItem('pactarena_token');
+      if (!token) return;
+
+      try {
+        const res = await api.get<VaultFinding[]>('/api/contracts/vault/all');
+        const remoteItems = Array.isArray(res.data) ? res.data : [];
+
+        // Merge remote + local items without duplicates (by contractId + title + content)
+        const mergedMap = new Map<string, VaultFinding>();
+        for (const r of remoteItems) {
+          const key = `${r.contractId}::${r.title}::${r.content}`;
+          mergedMap.set(key, r);
+        }
+
+        const unsyncedLocals: VaultFinding[] = [];
+        for (const l of localItems) {
+          const key = `${l.contractId}::${l.title}::${l.content}`;
+          if (!mergedMap.has(key)) {
+            mergedMap.set(key, l);
+            unsyncedLocals.push(l);
+          }
+        }
+
+        const mergedList = Array.from(mergedMap.values()).sort(
+          (a, b) => b.timestamp - a.timestamp
+        );
+        persistFindings(mergedList);
+
+        // Push any unsynced local findings up to PostgreSQL in the background
+        for (const item of unsyncedLocals.slice(0, 20)) {
+          api.post('/api/contracts/vault/findings', item).catch(() => {});
+        }
+      } catch {
+        // Keep local cache if offline or backend endpoint not yet deployed
+      }
+    };
+
+    syncWithDatabase();
+  }, [persistFindings]);
 
   const toggleAutoSave = () => {
     const nextVal = !isAutoSaveEnabled;
@@ -87,28 +132,48 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
   };
 
   const saveFinding = (item: Omit<VaultFinding, 'id' | 'timestamp'>) => {
-    // Avoid exact duplicate content for same contract
-    const existing = findings.find(
-      (f) => f.contractId === item.contractId && f.title === item.title && f.content === item.content
-    );
-    if (existing) return;
-
     const newFinding: VaultFinding = {
       ...item,
-      id: `vf-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
+      id: `vf-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       timestamp: Date.now(),
     };
-    persistFindings([newFinding, ...findings]);
+
+    let wasAdded = false;
+    setFindings((prev) => {
+      const exists = prev.some(
+        (f) =>
+          f.contractId === item.contractId &&
+          f.title === item.title &&
+          f.content === item.content
+      );
+      if (exists) return prev;
+      wasAdded = true;
+      const next = [newFinding, ...prev];
+      try {
+        localStorage.setItem('pactarena_vault_findings', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+
+    if (wasAdded && typeof window !== 'undefined' && localStorage.getItem('pactarena_token')) {
+      api.post('/api/contracts/vault/findings', newFinding).catch(() => {});
+    }
   };
 
   const removeFinding = (id: string) => {
     const updated = findings.filter((f) => f.id !== id);
     persistFindings(updated);
+    if (typeof window !== 'undefined' && localStorage.getItem('pactarena_token')) {
+      api.delete(`/api/contracts/vault/findings/${encodeURIComponent(id)}`).catch(() => {});
+    }
   };
 
   const clearFindingsForContract = (contractId: string) => {
     const updated = findings.filter((f) => f.contractId !== contractId);
     persistFindings(updated);
+    if (typeof window !== 'undefined' && localStorage.getItem('pactarena_token')) {
+      api.delete(`/api/contracts/${encodeURIComponent(contractId)}/vault`).catch(() => {});
+    }
   };
 
   const getFindingsForContract = (contractId: string) => {
@@ -192,4 +257,3 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
 }
 
 export const useVault = () => useContext(VaultContext);
-
