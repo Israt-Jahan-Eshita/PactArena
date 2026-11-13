@@ -242,36 +242,6 @@ export default function Navbar({ onOpenMcp, onOpenCompliance }: NavbarProps) {
               );
             })}
           </div>
-
-          {/* Quick Shortcuts for Drawer / Compliance on mobile */}
-          <div className="pt-2 px-1 flex items-center gap-2 border-t border-zinc-100 dark:border-zinc-800/80">
-            {user && onOpenMcp && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenMcp();
-                }}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-[11px] font-mono font-medium text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700/60"
-              >
-                <Terminal className="w-3.5 h-3.5 text-emerald-500" />
-                <span>MCP Telemetry</span>
-              </button>
-            )}
-            {onOpenCompliance && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenCompliance();
-                }}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-[11px] font-mono font-medium text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700/60"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>8/8 Compliance</span>
-              </button>
-            )}
-          </div>
         </div>
       )}
     </nav>
