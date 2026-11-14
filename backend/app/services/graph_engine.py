@@ -17,17 +17,36 @@ class ContractGraphEngine:
     def build_graph(self, clauses: List[Dict[str, Any]], explicit_edges: List[Dict[str, Any]] = None) -> nx.DiGraph:
         self.graph.clear()
         
-        # 1. Add Clause Nodes
+        # 1. Add Clause Nodes (accounting for selected_redline risk mitigation)
         for c in clauses:
             c_id = str(c.get("id") or c.get("clause_number"))
+            base_score = float(c.get("risk_score", 0.0))
+            sel_redline = str(c.get("selected_redline") or "ORIGINAL").upper()
+            if sel_redline == "BALANCED":
+                eff_score = round(base_score * 0.35, 1)
+                eff_level = "SAFE"
+            elif sel_redline == "AGGRESSIVE":
+                eff_score = round(base_score * 0.20, 1)
+                eff_level = "SAFE"
+            elif sel_redline == "FALLBACK":
+                eff_score = round(base_score * 0.50, 1)
+                eff_level = "SAFE" if eff_score < 50 else "HIGH"
+            else:
+                eff_score = base_score
+                eff_level = c.get("risk_level", "SAFE")
+
             self.graph.add_node(
                 c_id,
                 clause_id=c_id,
                 clause_number=c.get("clause_number", ""),
                 title=c.get("title", f"Clause {c.get('clause_number', '')}"),
                 category=c.get("cuad_category", "General"),
-                risk_level=c.get("risk_level", "SAFE"),
-                risk_score=float(c.get("risk_score", 0.0)),
+                risk_level=eff_level,
+                original_risk_level=c.get("risk_level", "SAFE"),
+                risk_score=eff_score,
+                original_risk_score=base_score,
+                selected_redline=sel_redline,
+                source_doc=c.get("source_doc", ""),
                 page=c.get("page_number", 1)
             )
 
@@ -148,7 +167,9 @@ class ContractGraphEngine:
 
         rf_nodes = []
         for idx, (node_id, data) in enumerate(self.graph.nodes(data=True)):
-            in_cycle = node_id in cycle_node_set
+            sel_redline = str(data.get("selected_redline") or "ORIGINAL").upper()
+            is_mitigated = sel_redline != "ORIGINAL"
+            in_cycle = (node_id in cycle_node_set) and not is_mitigated
             rf_nodes.append({
                 "id": str(node_id),
                 "type": "clauseNode",
@@ -158,7 +179,11 @@ class ContractGraphEngine:
                     "title": data.get("title", ""),
                     "category": data.get("category", "General"),
                     "risk_level": data.get("risk_level", "SAFE"),
+                    "original_risk_level": data.get("original_risk_level", data.get("risk_level", "SAFE")),
                     "risk_score": data.get("risk_score", 0.0),
+                    "original_risk_score": data.get("original_risk_score", data.get("risk_score", 0.0)),
+                    "selected_redline": sel_redline,
+                    "source_doc": data.get("source_doc", ""),
                     "page": data.get("page", 1),
                     "is_in_cycle": in_cycle
                 }
@@ -166,21 +191,23 @@ class ContractGraphEngine:
 
         rf_edges = []
         for edge_idx, (u, v, data) in enumerate(self.graph.edges(data=True)):
-            is_cycle_edge = (u in cycle_node_set) and (v in cycle_node_set)
+            u_mitigated = str(self.graph.nodes[u].get("selected_redline", "ORIGINAL")).upper() != "ORIGINAL" if u in self.graph.nodes else False
+            v_mitigated = str(self.graph.nodes[v].get("selected_redline", "ORIGINAL")).upper() != "ORIGINAL" if v in self.graph.nodes else False
+            is_cycle_edge = (u in cycle_node_set) and (v in cycle_node_set) and not (u_mitigated or v_mitigated)
             rf_edges.append({
                 "id": f"e-{u}-{v}-{edge_idx}",
                 "source": str(u),
                 "target": str(v),
                 "type": "smoothstep",
                 "animated": is_cycle_edge,
-                "label": data.get("relationship", "DEPENDS_ON"),
+                "label": "MITIGATED_LINK" if ((u in cycle_node_set and v in cycle_node_set) and (u_mitigated or v_mitigated)) else data.get("relationship", "DEPENDS_ON"),
                 "data": {
                     "relationship": data.get("relationship", "DEPENDS_ON"),
                     "explanation": data.get("explanation", ""),
                     "is_cycle": is_cycle_edge
                 },
                 "style": {
-                    "stroke": "#ef4444" if is_cycle_edge else "#6366f1",
+                    "stroke": "#ef4444" if is_cycle_edge else ("#10b981" if (u_mitigated or v_mitigated) else "#6366f1"),
                     "strokeWidth": 3 if is_cycle_edge else 1.5
                 }
             })

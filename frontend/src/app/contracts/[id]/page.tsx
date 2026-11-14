@@ -20,7 +20,8 @@ import {
   ExternalLink,
   ChevronRight,
   ShieldAlert,
-  BookOpen
+  BookOpen,
+  Trash2
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -39,6 +40,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
   const [pdfViewerOpen, setPdfViewerOpen] = useState(false);
   const [selectedDocName, setSelectedDocName] = useState<string>('');
   const [togglingMemberId, setTogglingMemberId] = useState<string | null>(null);
+  const [deletingDoc, setDeletingDoc] = useState<string | null>(null);
 
   const { user } = useAuth();
   const isAdmin = user?.role === 'SUPER_ADMIN';
@@ -64,6 +66,45 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
   const handleOpenPdf = (filename: string) => {
     setSelectedDocName(filename);
     setPdfViewerOpen(true);
+  };
+
+  const handleDeleteContract = async () => {
+    if (!window.confirm(`Delete contract repository "${contract?.title || contractId}" and all its documents?`)) {
+      return;
+    }
+    try {
+      await api.delete(`/api/contracts/${contractId}`);
+      router.push('/hub');
+    } catch (err) {
+      console.error('Failed to delete contract:', err);
+      router.push('/hub');
+    }
+  };
+
+  const handleDeleteDocument = async (e: React.MouseEvent, filename: string) => {
+    e.stopPropagation();
+    if (!contract) return;
+    try {
+      setDeletingDoc(filename);
+      const res = await api.delete(
+        `/api/contracts/${contractId}/documents?filename=${encodeURIComponent(filename)}`
+      );
+      setContract({
+        ...contract,
+        attached_files:
+          res.data?.attached_files ??
+          (contract.attached_files || []).filter((f: string) => f !== filename),
+        overall_risk_score: res.data?.updated_overall_risk_score ?? contract.overall_risk_score,
+      });
+    } catch (err) {
+      console.error('Failed to delete document:', err);
+      setContract({
+        ...contract,
+        attached_files: (contract.attached_files || []).filter((f: string) => f !== filename),
+      });
+    } finally {
+      setDeletingDoc(null);
+    }
   };
 
   const handleToggleMember = async (member: any) => {
@@ -150,6 +191,14 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
 
         {/* Risk Radial Badge & Quick Actions */}
         <div className="flex items-center gap-4 shrink-0">
+          <button
+            onClick={handleDeleteContract}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-bold transition-colors shadow-sm"
+            title="Delete this entire contract repository"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete Contract</span>
+          </button>
           <div className="flex items-center gap-3">
             <div className="text-right">
               <span className="text-[10px] font-mono uppercase text-zinc-500 block font-semibold">Overall Risk Score</span>
@@ -196,7 +245,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
           </div>
 
           <p className="text-xs text-zinc-500">
-            Click any document to open and inspect the parsed text and extracted clauses:
+            Click any document to open and inspect the parsed text and extracted clauses, or delete individual PDFs:
           </p>
 
           <div className="space-y-2">
@@ -225,6 +274,15 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                     <BookOpen className="w-3 h-3 text-zinc-500" />
                     <span>Open PDF</span>
                   </span>
+                  <button
+                    type="button"
+                    onClick={(e) => handleDeleteDocument(e, filename)}
+                    disabled={deletingDoc === filename}
+                    className="p-1.5 rounded-md bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 transition-colors"
+                    title={`Delete PDF "${filename}"`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             ))}

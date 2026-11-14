@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { 
   Filter, 
   Search, 
@@ -11,7 +12,8 @@ import {
   Layers, 
   FileCheck,
   CheckCircle2,
-  FolderLock
+  FolderLock,
+  Zap
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import DocumentIntegrationCard, { ContractItem } from '@/components/DocumentIntegrationCard';
@@ -20,6 +22,7 @@ import { useVault } from '@/context/VaultContext';
 import { useAuth } from '@/context/AuthContext';
 
 export default function HubPage() {
+  const router = useRouter();
   const { user } = useAuth();
   const isAdmin = user?.role === 'SUPER_ADMIN';
   const [contracts, setContracts] = useState<ContractItem[]>([]);
@@ -29,6 +32,7 @@ export default function HubPage() {
   const [selectedSeverity, setSelectedSeverity] = useState('ALL');
   const [selectedJurisdiction, setSelectedJurisdiction] = useState('ALL');
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [selectedContractIds, setSelectedContractIds] = useState<string[]>([]);
 
   const { findings } = useVault();
 
@@ -47,6 +51,66 @@ export default function HubPage() {
   useEffect(() => {
     fetchContracts();
   }, []);
+
+  const handleToggleSelectContract = (contractId: string) => {
+    setSelectedContractIds((prev) =>
+      prev.includes(contractId) ? prev.filter((id) => id !== contractId) : [...prev, contractId]
+    );
+  };
+
+  const handleDeleteContract = async (contractId: string) => {
+    const target = contracts.find((c) => c.id === contractId);
+    if (!window.confirm(`Delete contract repository "${target?.title || contractId}" and all its documents?`)) {
+      return;
+    }
+    try {
+      await api.delete(`/api/contracts/${contractId}`);
+      setContracts((prev) => prev.filter((c) => c.id !== contractId));
+      setSelectedContractIds((prev) => prev.filter((id) => id !== contractId));
+    } catch (err) {
+      console.error('Failed to delete contract:', err);
+      setContracts((prev) => prev.filter((c) => c.id !== contractId));
+    }
+  };
+
+  const handleDeleteDocument = async (contractId: string, filename: string) => {
+    try {
+      const res = await api.delete(
+        `/api/contracts/${contractId}/documents?filename=${encodeURIComponent(filename)}`
+      );
+      setContracts((prev) =>
+        prev.map((c) => {
+          if (c.id !== contractId) return c;
+          const updatedFiles =
+            res.data?.attached_files ??
+            (c.attached_files || []).filter((f) => f !== filename);
+          return {
+            ...c,
+            attached_files: updatedFiles,
+            overall_risk_score: res.data?.updated_overall_risk_score ?? c.overall_risk_score,
+          };
+        })
+      );
+    } catch (err) {
+      console.error('Failed to delete document:', err);
+      setContracts((prev) =>
+        prev.map((c) =>
+          c.id === contractId
+            ? { ...c, attached_files: (c.attached_files || []).filter((f) => f !== filename) }
+            : c
+        )
+      );
+    }
+  };
+
+  const handleLaunchCombinedWarRoom = () => {
+    if (selectedContractIds.length === 0) return;
+    if (selectedContractIds.length === 1) {
+      router.push(`/arena/${selectedContractIds[0]}`);
+    } else {
+      router.push(`/arena/${selectedContractIds[0]}?combine=${selectedContractIds.join(',')}`);
+    }
+  };
 
   // DYNAMIC CATEGORY EXTRACTION (Updates automatically with any new uploaded document)
   const dynamicPlaybooks = useMemo(() => {
@@ -246,6 +310,59 @@ export default function HubPage() {
               </button>
             ))}
           </div>
+
+          {/* Multi-Document War-Room Selection Controls */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800/80">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-zinc-500 uppercase text-[10px] font-mono font-semibold">
+                WAR-ROOM PDF SELECTION ({selectedContractIds.length} SELECTED):
+              </span>
+              <button
+                onClick={() => {
+                  if (filteredContracts.length > 0) setSelectedContractIds([filteredContracts[0].id]);
+                }}
+                className="px-2 py-0.5 rounded border border-zinc-300 dark:border-zinc-700 text-[10px] font-mono font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              >
+                Select 1st
+              </button>
+              {filteredContracts.length >= 2 && (
+                <button
+                  onClick={() => setSelectedContractIds(filteredContracts.slice(0, 2).map((c) => c.id))}
+                  className="px-2 py-0.5 rounded border border-zinc-300 dark:border-zinc-700 text-[10px] font-mono font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  Select 2 Combined
+                </button>
+              )}
+              <button
+                onClick={() => setSelectedContractIds(filteredContracts.map((c) => c.id))}
+                className="px-2 py-0.5 rounded border border-zinc-300 dark:border-zinc-700 text-[10px] font-mono font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              >
+                Select All ({filteredContracts.length})
+              </button>
+              {selectedContractIds.length > 0 && (
+                <button
+                  onClick={() => setSelectedContractIds([])}
+                  className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold text-rose-600 dark:text-rose-400 hover:underline"
+                >
+                  Clear Selection
+                </button>
+              )}
+            </div>
+
+            {selectedContractIds.length > 0 && (
+              <button
+                onClick={handleLaunchCombinedWarRoom}
+                className="flex items-center justify-center gap-2 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider shadow-md transition-all"
+              >
+                <Zap className="w-3.5 h-3.5" />
+                <span>
+                  {selectedContractIds.length === 1
+                    ? 'Open War-Room for Selected (1 Repository)'
+                    : `Convene Combined War-Room (${selectedContractIds.length} Repositories Combined)`}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -272,7 +389,14 @@ export default function HubPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredContracts.map((contract) => (
-            <DocumentIntegrationCard key={contract.id} contract={contract} />
+            <DocumentIntegrationCard
+              key={contract.id}
+              contract={contract}
+              isSelected={selectedContractIds.includes(contract.id)}
+              onToggleSelect={handleToggleSelectContract}
+              onDeleteContract={handleDeleteContract}
+              onDeleteDocument={handleDeleteDocument}
+            />
           ))}
         </div>
       )}

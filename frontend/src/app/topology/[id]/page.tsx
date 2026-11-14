@@ -138,6 +138,49 @@ export default function TopologyPage() {
 
   const docFindings = findings.filter((f) => f.contractId === contractId);
 
+  const isSelectedMitigated = Boolean(
+    selectedClause?.selected_redline && selectedClause.selected_redline !== 'ORIGINAL'
+  );
+  const selectedRedlineKey = String(selectedClause?.selected_redline || '').toLowerCase();
+  const activeRedlineText = isSelectedMitigated
+    ? typeof selectedClause?.redline_options?.[selectedRedlineKey] === 'string'
+      ? selectedClause.redline_options[selectedRedlineKey]
+      : selectedClause?.redline_options?.[selectedRedlineKey]?.text ||
+        `Amended under Option ${selectedClause.selected_redline} bilateral Pareto compromise.`
+    : null;
+
+  // Dynamically compute trap mechanism explanation for the selected clause & contract topology
+  const dynamicTrapMechanism = (() => {
+    const cNum = String(selectedClause?.clause_number || '');
+    const connectedEdges = allEdges.filter(
+      (e: any) => String(e.source) === cNum || String(e.target) === cNum
+    );
+    const edgeExplanations = connectedEdges
+      .map((e: any) => e.data?.trap_explanation)
+      .filter(Boolean);
+
+    if (isSelectedMitigated) {
+      return `Deadlock trap mitigated via ${selectedClause.selected_redline} redline on Clause ${cNum} (${selectedClause.cuad_category}). Cross-clause penalty escalation across ${
+        connectedEdges.length > 0
+          ? connectedEdges.map((e: any) => `Clause ${e.source} → Clause ${e.target}`).join(', ')
+          : 'connected clauses'
+      } has been neutralized.`;
+    }
+    if (edgeExplanations.length > 0) {
+      return edgeExplanations.join(' → ');
+    }
+    if (topology.detected_cycles && topology.detected_cycles.length > 0) {
+      const cycleChain = topology.detected_cycles[0].map((id: string) => `Clause ${id}`).join(' → ');
+      return `Circular dependency detected across ${cycleChain}: Clause ${cNum} (${selectedClause?.cuad_category || 'Commercial Provision'}) interacts with linked obligations in ${contract.title}, creating compounding operational and financial exposure.`;
+    }
+    if (connectedEdges.length > 0) {
+      return `Clause ${cNum} (${selectedClause?.cuad_category}) is linked via ${connectedEdges
+        .map((e: any) => `Clause ${e.source} → Clause ${e.target} (${e.label || 'CROSS_REFERENCE'})`)
+        .join(', ')}.`;
+    }
+    return `Clause ${cNum} (${selectedClause?.cuad_category || 'General Provision'}) operates as an independent node in ${contract.title} with ${selectedClause?.risk_level || 'MODERATE'} standalone risk (${selectedClause?.risk_score || 50}/100).`;
+  })();
+
   return (
     <div className="relative min-h-screen pt-8 pb-32 px-4 sm:px-6 max-w-[1600px] mx-auto z-20 font-sans">
       {/* Top Header */}
@@ -145,15 +188,15 @@ export default function TopologyPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-semibold px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-mono">
-              CIRCULAR DEADLOCK DETECTED
+              {topology.has_circular_deadlock ? 'CIRCULAR DEADLOCK DETECTED' : 'DIRECTED CLAUSE TOPOLOGY (DAG)'}
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-zinc-950 dark:text-zinc-100 uppercase tracking-tight">
             {contract.title} · Cross-Clause Traps
           </h1>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
-            Detected Cycles: <span className="text-rose-600 font-bold">{topology.detected_cycles?.length || 1}</span> · Longest Domino Chain:{' '}
-            <span className="text-zinc-900 dark:text-zinc-200 font-bold">{topology.domino_chain?.length || 3} hops</span>
+            Detected Cycles: <span className="text-rose-600 font-bold">{topology.detected_cycles?.length || 0}</span> · Longest Domino Chain:{' '}
+            <span className="text-zinc-900 dark:text-zinc-200 font-bold">{topology.domino_chain?.length || allNodes.length} hops</span>
           </p>
         </div>
 
@@ -211,48 +254,77 @@ export default function TopologyPage() {
         </div>
 
         {/* Right Inspection Card */}
-        <div className="lg:col-span-4 glass-panel rounded-xl p-5 bracket-card border border-zinc-200 dark:border-zinc-700/60 shadow-xl flex flex-col justify-between h-[76vh]">
+        <div className="lg:col-span-4 glass-panel rounded-xl p-5 bracket-card border border-zinc-200 dark:border-zinc-700/60 shadow-xl flex flex-col justify-between h-[76vh] overflow-y-auto">
           <div>
             <div className="pb-3 mb-4 border-b border-zinc-200 dark:border-zinc-800">
               <span className="text-[10px] font-mono tracking-widest text-zinc-500 uppercase font-semibold">
                 NODE INSPECTION &amp; DOMINO PATH
               </span>
               <h3 className="text-base font-bold text-zinc-950 dark:text-zinc-100 mt-1 flex items-center justify-between">
-                <span>Clause {selectedClause?.clause_number || '3.1'}</span>
+                <span>Clause {selectedClause?.clause_number || '1.0'}</span>
                 <span
                   className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
-                    selectedClause?.risk_level === 'CRITICAL'
+                    isSelectedMitigated
+                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
+                      : selectedClause?.risk_level === 'CRITICAL'
                       ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/80 dark:text-rose-300'
                       : 'bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300'
                   }`}
                 >
-                  {selectedClause?.risk_level || 'CRITICAL'}
+                  {isSelectedMitigated
+                    ? `MITIGATED (${selectedClause?.selected_redline})`
+                    : selectedClause?.risk_level || 'CRITICAL'}
                 </span>
               </h3>
               <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 font-medium">
-                {selectedClause?.cuad_category || 'Limitation of Liability'}
+                {selectedClause?.cuad_category || 'Commercial Provision'}
+                {selectedClause?.source_doc ? ` · ${selectedClause.source_doc}` : ''}
               </p>
             </div>
 
-            {/* Original Text Excerpt */}
+            {/* Original or Active Redline Excerpt */}
             <div className="mb-4">
               <span className="text-[10px] font-mono text-zinc-500 uppercase block mb-1.5 font-semibold">
-                CONTRACT EXCERPT:
+                {isSelectedMitigated ? 'ACTIVE NEGOTIATED REDLINE:' : 'CONTRACT EXCERPT:'}
               </span>
-              <p className="text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed bg-zinc-100 dark:bg-black/40 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 font-mono text-[11px]">
-                {selectedClause?.original_text ||
-                  'Payment is subject to Client UAT sign-off. If client delays revisions, 5% weekly delay penalty accrues without limitation.'}
-              </p>
+              {isSelectedMitigated && activeRedlineText ? (
+                <div className="space-y-2">
+                  <p className="text-xs text-emerald-950 dark:text-emerald-200 leading-relaxed bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded-lg border border-emerald-300 dark:border-emerald-800 font-mono text-[11px]">
+                    {activeRedlineText}
+                  </p>
+                  <p className="text-[10px] text-zinc-400 line-through font-mono">
+                    {selectedClause?.original_text}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed bg-zinc-100 dark:bg-black/40 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 font-mono text-[11px]">
+                  {selectedClause?.original_text}
+                </p>
+              )}
             </div>
 
-            {/* Trap Mechanism Explanation */}
-            <div className="p-3.5 rounded-lg border border-rose-300 dark:border-rose-900/60 bg-rose-50/80 dark:bg-rose-950/20 text-xs space-y-1.5 mb-4">
-              <div className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400 font-bold">
+            {/* Dynamic Trap Mechanism Explanation */}
+            <div
+              className={`p-3.5 rounded-lg border text-xs space-y-1.5 mb-4 ${
+                isSelectedMitigated
+                  ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/20'
+                  : 'border-rose-300 dark:border-rose-900/60 bg-rose-50/80 dark:bg-rose-950/20'
+              }`}
+            >
+              <div
+                className={`flex items-center gap-1.5 font-bold ${
+                  isSelectedMitigated
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-rose-700 dark:text-rose-400'
+                }`}
+              >
                 <ShieldAlert className="w-4 h-4" />
-                <span>CIRCULAR DEADLOCK MECHANISM</span>
+                <span>
+                  {isSelectedMitigated ? 'DEADLOCK NEUTRALIZED (DAG RESTORED)' : 'TOPOLOGY DEPENDENCY MECHANISM'}
+                </span>
               </div>
               <p className="text-[11px] text-zinc-700 dark:text-zinc-300 leading-relaxed font-sans font-medium">
-                Clause 3.1 ties milestone payment to subjective UAT approval &rarr; Annex B.4 allows infinite revision requests &rarr; Clause 14.2 charges liquidated delay damages. Vendor cannot trigger payment or exit penalty loop.
+                {dynamicTrapMechanism}
               </p>
             </div>
           </div>

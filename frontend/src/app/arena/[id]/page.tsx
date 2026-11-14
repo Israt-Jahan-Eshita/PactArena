@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
   FolderLock, 
@@ -13,7 +13,11 @@ import {
   Layers,
   RotateCcw,
   ShieldCheck,
-  CheckCircle2
+  CheckCircle2,
+  FileText,
+  Trash2,
+  Loader2,
+  Zap
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import LiveAgentVoiceChat from '@/components/LiveAgentVoiceChat';
@@ -22,6 +26,7 @@ import { useAuth } from '@/context/AuthContext';
 
 export default function ArenaPage() {
   const params = useParams();
+  const router = useRouter();
   const contractId = (params?.id as string) || 'demo-us-saas-msa';
   const { user } = useAuth();
   const isAdmin = user?.role === 'SUPER_ADMIN';
@@ -29,6 +34,13 @@ export default function ArenaPage() {
   const [contract, setContract] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedClauseId, setSelectedClauseId] = useState<string | null>(null);
+
+  // Multi-PDF Scope Selection State (1 PDF, 2 PDFs, or All PDFs)
+  const [selectedDocs, setSelectedDocs] = useState<string[]>([]);
+  const [isRunningBatchGroq, setIsRunningBatchGroq] = useState(false);
+  const [batchGroqProgress, setBatchGroqProgress] = useState<string>('');
+  const [deletingDoc, setDeletingDoc] = useState<string | null>(null);
+  const [isCombinedMultiContract, setIsCombinedMultiContract] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -45,21 +57,86 @@ export default function ArenaPage() {
   const [isSavingDebate, setIsSavingDebate] = useState(false);
   const [autoGeneratingMap, setAutoGeneratingMap] = useState<Record<string, boolean>>({});
   const [currentLanguage, setCurrentLanguage] = useState<string>('en');
-  const generatingClauseRef = useRef<string | null>(null);
   const autoSavedVaultRef = useRef<Record<string, boolean>>({});
-
-  const clauses = contract?.clauses || [];
-  const selectedClause = clauses.find((c: any) => c.id === selectedClauseId) || clauses[0];
 
   useEffect(() => {
     setActiveVaultContractId(contractId);
-    const fetchContract = async () => {
+    const fetchContractData = async () => {
       try {
         setLoading(true);
+        const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+        const combineParam = searchParams?.get('combine');
+        const combineIds = combineParam
+          ? combineParam.split(',').map((s) => s.trim()).filter(Boolean)
+          : [contractId];
+
+        if (combineIds.length > 1) {
+          setIsCombinedMultiContract(true);
+          const responses = await Promise.all(
+            combineIds.map((cid) => api.get(`/api/contracts/${cid}`).catch(() => null))
+          );
+          const validContracts = responses.map((r) => r?.data).filter(Boolean);
+          if (validContracts.length > 0) {
+            const primary = validContracts[0];
+            const mergedFiles: string[] = [];
+            const mergedClauses: any[] = [];
+
+            validContracts.forEach((c: any) => {
+              const cFiles: string[] =
+                Array.isArray(c.attached_files) && c.attached_files.length > 0
+                  ? c.attached_files
+                  : [`${c.title.replace(/\s+/g, '_')}.pdf`];
+              cFiles.forEach((f) => {
+                if (!mergedFiles.includes(f)) mergedFiles.push(f);
+              });
+              (c.clauses || []).forEach((cl: any, idx: number) => {
+                const srcDoc = cl.source_doc || cFiles[idx % cFiles.length];
+                mergedClauses.push({
+                  ...cl,
+                  origin_contract_id: c.id,
+                  origin_contract_title: c.title,
+                  source_doc: srcDoc,
+                });
+              });
+            });
+
+            const combinedObj = {
+              ...primary,
+              title: validContracts.map((c: any) => c.title).join(' + '),
+              counterparty_name: validContracts.map((c: any) => c.counterparty_name).join(' / '),
+              attached_files: mergedFiles,
+              clauses: mergedClauses,
+            };
+            setContract(combinedObj);
+            setSelectedDocs(mergedFiles);
+            if (mergedClauses.length > 0) {
+              setSelectedClauseId(mergedClauses[0].id);
+            }
+            return;
+          }
+        }
+
+        setIsCombinedMultiContract(false);
         const res = await api.get(`/api/contracts/${contractId}`);
-        setContract(res.data);
-        if (res.data.clauses && res.data.clauses.length > 0) {
-          setSelectedClauseId(res.data.clauses[0].id);
+        const data = res.data;
+        const files: string[] =
+          Array.isArray(data.attached_files) && data.attached_files.length > 0
+            ? data.attached_files
+            : [`${(data.title || 'Contract').replace(/\s+/g, '_')}.pdf`];
+        const clausesWithDocs = (data.clauses || []).map((cl: any, idx: number) => ({
+          ...cl,
+          origin_contract_id: data.id,
+          source_doc: cl.source_doc || files[idx % files.length],
+        }));
+
+        setContract({
+          ...data,
+          attached_files: files,
+          clauses: clausesWithDocs,
+        });
+        setSelectedDocs(files);
+        if (clausesWithDocs.length > 0) {
+          setSelectedClauseId(clausesWithDocs[0].id);
         }
       } catch (err) {
         console.error('Failed to load contract:', err);
@@ -67,8 +144,23 @@ export default function ArenaPage() {
         setLoading(false);
       }
     };
-    fetchContract();
+    fetchContractData();
   }, [contractId]);
+
+  const attachedFiles: string[] = useMemo(() => {
+    if (!contract) return [];
+    return Array.isArray(contract.attached_files) ? contract.attached_files : [];
+  }, [contract]);
+
+  const allClauses = contract?.clauses || [];
+
+  // Scope clauses strictly to the user-selected PDFs!
+  const clauses = useMemo(() => {
+    if (!selectedDocs || selectedDocs.length === 0) return [];
+    return allClauses.filter((c: any) => !c.source_doc || selectedDocs.includes(c.source_doc));
+  }, [allClauses, selectedDocs]);
+
+  const selectedClause = clauses.find((c: any) => c.id === selectedClauseId) || clauses[0] || allClauses[0];
 
   // Helper to extract option text safely
   const getRedlineTextForClause = (clause: any, optionKey: string = 'BALANCED'): string => {
@@ -270,29 +362,111 @@ export default function ArenaPage() {
     }
   };
 
-  useEffect(() => {
-    if (!selectedClause?.id) return;
-    const isExplicitlySaved = savedDebatesMap[selectedClause.id] || selectedClause.is_saved;
-
-    if (!isExplicitlySaved && !selectedClause.agent_debate && generatingClauseRef.current !== selectedClause.id) {
-      generatingClauseRef.current = selectedClause.id;
-      fetchLiveDebateForClause(selectedClause, currentLanguage);
-    }
-  }, [selectedClause?.id, contractId, savedDebatesMap]);
-
+  // Note: Groq does NOT auto-fire on page load or clause click.
+  // Users select 1, 2, or all uploaded PDFs and click "Convene Groq Debate" on demand.
   const handleClauseClick = (clauseId: string) => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
     setSelectedClauseId(clauseId);
-    const target = clauses.find((c: any) => c.id === clauseId);
-    if (target) {
-      const isAlreadyCached = savedDebatesMap[clauseId] || target.is_saved || Boolean(target.agent_debate);
-      if (isAlreadyCached && target.agent_debate) {
-        return;
+  };
+
+  // Toggle selection of an uploaded PDF in the War-Room scope
+  const handleToggleDocSelection = (docName: string) => {
+    setSelectedDocs((prev) => {
+      if (prev.includes(docName)) {
+        if (prev.length === 1) return prev; // Keep at least 1 PDF active
+        const next = prev.filter((d) => d !== docName);
+        const remainingClauses = allClauses.filter((c: any) => !c.source_doc || next.includes(c.source_doc));
+        if (remainingClauses.length > 0 && !remainingClauses.some((c: any) => c.id === selectedClauseId)) {
+          setSelectedClauseId(remainingClauses[0].id);
+        }
+        return next;
+      } else {
+        const next = [...prev, docName];
+        return next;
       }
-      generatingClauseRef.current = clauseId;
-      fetchLiveDebateForClause(target, currentLanguage);
+    });
+  };
+
+  // Run Live Groq 3-Agent Debate across the clauses of the selected PDF(s) on-demand
+  const handleRunGroqOnSelectedDocs = async () => {
+    if (clauses.length === 0 || isRunningBatchGroq) return;
+    setIsRunningBatchGroq(true);
+    try {
+      for (let i = 0; i < clauses.length; i++) {
+        const cl = clauses[i];
+        setBatchGroqProgress(
+          `Debating Clause ${cl.clause_number} (${i + 1}/${clauses.length}) from ${cl.source_doc || 'Selected PDF'}...`
+        );
+        setSelectedClauseId(cl.id);
+        await fetchLiveDebateForClause(cl, currentLanguage);
+      }
+    } finally {
+      setIsRunningBatchGroq(false);
+      setBatchGroqProgress('');
+    }
+  };
+
+  // Delete an individual uploaded PDF document from the contract
+  const handleDeleteDocument = async (docName: string) => {
+    if (!contract) return;
+    try {
+      setDeletingDoc(docName);
+      await api.delete(`/api/contracts/${contractId}/documents?filename=${encodeURIComponent(docName)}`).catch(() => null);
+
+      const updatedFiles = attachedFiles.filter((f) => f !== docName);
+      const updatedClauses = updatedFiles.length > 0
+        ? allClauses.filter((c: any) => c.source_doc !== docName)
+        : allClauses;
+
+      setContract({
+        ...contract,
+        attached_files: updatedFiles,
+        clauses: updatedClauses,
+      });
+
+      const nextSelectedDocs = selectedDocs.filter((f) => f !== docName);
+      setSelectedDocs(nextSelectedDocs.length > 0 ? nextSelectedDocs : updatedFiles);
+      if (updatedClauses.length > 0) {
+        setSelectedClauseId(updatedClauses[0].id);
+      }
+    } catch (err) {
+      console.error('Failed to delete document:', err);
+    } finally {
+      setDeletingDoc(null);
+    }
+  };
+
+  // Delete an individual clause from the War-Room
+  const handleDeleteClause = async (e: React.MouseEvent, clauseToDelete: any) => {
+    e.stopPropagation();
+    if (!contract || !clauseToDelete) return;
+    const targetCid = clauseToDelete.origin_contract_id || contractId;
+    try {
+      await api.delete(`/api/contracts/${targetCid}/clauses/${clauseToDelete.id}`).catch(() => null);
+      const updatedClauses = allClauses.filter((c: any) => c.id !== clauseToDelete.id);
+      setContract({
+        ...contract,
+        clauses: updatedClauses,
+      });
+      if (selectedClauseId === clauseToDelete.id && updatedClauses.length > 0) {
+        setSelectedClauseId(updatedClauses[0].id);
+      }
+    } catch (err) {
+      console.error('Failed to delete clause:', err);
+    }
+  };
+
+  // Delete entire contract repository and return to Document Hub
+  const handleDeleteContract = async () => {
+    if (!window.confirm(`Delete entire contract repository "${contract?.title}"?`)) return;
+    try {
+      await api.delete(`/api/contracts/${contractId}`);
+      router.push('/hub');
+    } catch (err) {
+      console.error('Failed to delete contract:', err);
+      router.push('/hub');
     }
   };
 
@@ -329,8 +503,9 @@ export default function ArenaPage() {
       });
       const simulatedOverall = Math.round((totalScore / Math.max(1, updatedClauses.length)) * 10) / 10;
 
-      if (isAdmin) {
-        const res = await api.patch(`/api/contracts/${contractId}/clauses/${selectedClause.id}/redline`, {
+      const targetCid = selectedClause.origin_contract_id || contractId;
+      try {
+        const res = await api.patch(`/api/contracts/${targetCid}/clauses/${selectedClause.id}/redline`, {
           selected_redline: targetRedline,
           option: targetRedline,
         });
@@ -340,7 +515,7 @@ export default function ArenaPage() {
           overall_risk_score: res.data?.updated_overall_risk_score ?? simulatedOverall,
           clauses: updatedClauses,
         });
-      } else {
+      } catch {
         setContract({
           ...contract,
           overall_risk_score: simulatedOverall,
@@ -423,7 +598,17 @@ export default function ArenaPage() {
     },
   };
 
-  const currentOverallScore = Math.round(contract.overall_risk_score || 60);
+  // Dynamically calculate effective risk score across the currently selected PDFs
+  const currentOverallScore = useMemo(() => {
+    const scopeList = clauses.length > 0 ? clauses : allClauses;
+    if (!scopeList || scopeList.length === 0) return Math.round(contract.overall_risk_score || 60);
+    let total = 0;
+    scopeList.forEach((c: any) => {
+      total += getEffectiveClauseRisk(c).score;
+    });
+    return Math.round(total / scopeList.length);
+  }, [clauses, allClauses, contract?.overall_risk_score]);
+
   const isOverallSafe = currentOverallScore < 45;
   const isOverallModerate = currentOverallScore >= 45 && currentOverallScore < 75;
   const isOverallCritical = currentOverallScore >= 75;
@@ -434,15 +619,20 @@ export default function ArenaPage() {
   return (
     <div className="relative min-h-screen pt-8 pb-32 px-4 sm:px-6 max-w-[1600px] mx-auto z-20 font-sans">
       {/* Top Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-semibold">
               {contract.jurisdiction}
             </span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-semibold">
               {contract.playbook_used}
             </span>
+            {isCombinedMultiContract && (
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-400 dark:border-emerald-700 font-bold">
+                COMBINED MULTI-DOCUMENT WAR-ROOM
+              </span>
+            )}
             {!isAdmin && (
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-800 font-bold">
                 SIMULATE MODE · WHAT-IF PREVIEW
@@ -452,13 +642,15 @@ export default function ArenaPage() {
           <h1 className="text-xl sm:text-2xl font-black text-zinc-950 dark:text-zinc-100 uppercase tracking-tight">
             {contract.title}
           </h1>
-          <div className="flex items-center gap-3 text-xs mt-1">
+          <div className="flex items-center gap-3 text-xs mt-1 flex-wrap">
             <span className="text-zinc-600 dark:text-zinc-400 font-medium">
               Counterparty: <span className="font-semibold text-zinc-950 dark:text-zinc-200">{contract.counterparty_name}</span>
             </span>
             <span className="text-zinc-400">·</span>
             <div className="flex items-center gap-1.5">
-              <span className="text-zinc-500 font-mono text-[11px] uppercase">Overall Risk Score:</span>
+              <span className="text-zinc-500 font-mono text-[11px] uppercase">
+                Overall Risk ({selectedDocs.length}/{attachedFiles.length} PDF{selectedDocs.length > 1 ? 's' : ''}):
+              </span>
               <span className={`font-mono font-black text-sm px-2 py-0.5 rounded border ${
                 isOverallSafe 
                   ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
@@ -479,7 +671,7 @@ export default function ArenaPage() {
         </div>
 
         {/* Global Controls */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
             onClick={toggleAutoSave}
             className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors shadow-sm ${
@@ -498,6 +690,135 @@ export default function ArenaPage() {
             <FolderLock className="w-4 h-4 text-rose-400 dark:text-rose-600" />
             <span>Document Vault ({docFindings.length})</span>
           </button>
+          <button
+            onClick={handleDeleteContract}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-bold transition-all shadow-sm"
+            title="Delete this entire contract repository"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete Contract</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Interactive PDF Scope & On-Demand Combined Groq Orchestrator Bar */}
+      <div className="mb-6 p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/70 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-2 flex-wrap">
+            <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-zinc-500 dark:text-zinc-400">
+              SELECT UPLOADED PDFS FOR COMBINED WAR-ROOM ({selectedDocs.length} OF {attachedFiles.length} SELECTED · {clauses.length} CLAUSES IN SCOPE):
+            </span>
+            {attachedFiles.length > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => {
+                    const firstOnly = [attachedFiles[0]];
+                    setSelectedDocs(firstOnly);
+                    const nextClauses = allClauses.filter((c: any) => !c.source_doc || firstOnly.includes(c.source_doc));
+                    if (nextClauses.length > 0) setSelectedClauseId(nextClauses[0].id);
+                  }}
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded border transition-all ${
+                    selectedDocs.length === 1 && selectedDocs[0] === attachedFiles[0]
+                      ? 'bg-black text-white dark:bg-white dark:text-black border-black dark:border-white font-bold'
+                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700 hover:border-zinc-500'
+                  }`}
+                >
+                  1 PDF Only
+                </button>
+                {attachedFiles.length >= 2 && (
+                  <button
+                    onClick={() => {
+                      const twoDocs = attachedFiles.slice(0, 2);
+                      setSelectedDocs(twoDocs);
+                      const nextClauses = allClauses.filter((c: any) => !c.source_doc || twoDocs.includes(c.source_doc));
+                      if (nextClauses.length > 0) setSelectedClauseId(nextClauses[0].id);
+                    }}
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded border transition-all ${
+                      selectedDocs.length === 2
+                        ? 'bg-black text-white dark:bg-white dark:text-black border-black dark:border-white font-bold'
+                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700 hover:border-zinc-500'
+                    }`}
+                  >
+                    2 PDFs Combined
+                  </button>
+                )}
+                <button
+                  onClick={() => setSelectedDocs(attachedFiles)}
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded border transition-all ${
+                    selectedDocs.length === attachedFiles.length
+                      ? 'bg-black text-white dark:bg-white dark:text-black border-black dark:border-white font-bold'
+                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700 hover:border-zinc-500'
+                  }`}
+                >
+                  All ({attachedFiles.length}) PDFs
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {attachedFiles.map((fileName) => {
+              const isDocSelected = selectedDocs.includes(fileName);
+              const docClauseCount = allClauses.filter((c: any) => c.source_doc === fileName).length;
+              return (
+                <div
+                  key={fileName}
+                  className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs transition-all ${
+                    isDocSelected
+                      ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-500 dark:border-emerald-500 text-emerald-950 dark:text-emerald-200 font-semibold shadow-sm'
+                      : 'bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400'
+                  }`}
+                >
+                  <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={isDocSelected}
+                      onChange={() => handleToggleDocSelection(fileName)}
+                      className="rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500 w-3.5 h-3.5 cursor-pointer"
+                    />
+                    <FileText className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate max-w-[200px]">{fileName}</span>
+                    <span className="text-[10px] font-mono opacity-75">({docClauseCount})</span>
+                  </label>
+                  <button
+                    onClick={() => handleDeleteDocument(fileName)}
+                    disabled={deletingDoc === fileName}
+                    className="ml-1 p-0.5 rounded hover:bg-rose-100 dark:hover:bg-rose-950 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+                    title={`Delete ${fileName} from this contract`}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Explicit On-Demand Groq Debate Trigger */}
+        <div className="flex flex-col items-stretch sm:items-end gap-1 shrink-0">
+          <button
+            onClick={handleRunGroqOnSelectedDocs}
+            disabled={isRunningBatchGroq || clauses.length === 0}
+            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider transition-all shadow-md"
+            title="Run live Groq 3-Agent debate across the clauses of your selected PDFs on demand"
+          >
+            {isRunningBatchGroq ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>{batchGroqProgress || 'Running Combined Groq Debate...'}</span>
+              </>
+            ) : (
+              <>
+                <Zap className="w-4 h-4" />
+                <span>
+                  Convene Groq Debate ({selectedDocs.length} Selected PDF{selectedDocs.length > 1 ? 's' : ''} · {clauses.length} Clauses)
+                </span>
+              </>
+            )}
+          </button>
+          <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400">
+            ON-DEMAND GROQ · RUNS ONLY ON SELECTED PDFS
+          </span>
         </div>
       </div>
 
@@ -554,18 +875,32 @@ export default function ArenaPage() {
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="font-bold text-xs text-zinc-950 dark:text-zinc-100">
                         Clause {cl.clause_number}
                       </span>
                       <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium">
                         p.{cl.page_number || 1}
                       </span>
+                      {cl.source_doc && (
+                        <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 truncate max-w-[125px]">
+                          {cl.source_doc}
+                        </span>
+                      )}
                     </div>
 
-                    <span className={`text-[9px] font-mono px-2 py-0.5 rounded font-bold border ${effRisk.badgeColor}`}>
-                      {effRisk.badgeText} ({effRisk.score}/100)
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className={`text-[9px] font-mono px-2 py-0.5 rounded font-bold border ${effRisk.badgeColor}`}>
+                        {effRisk.badgeText} ({effRisk.score}/100)
+                      </span>
+                      <button
+                        onClick={(e) => handleDeleteClause(e, cl)}
+                        className="p-1 rounded hover:bg-rose-100 dark:hover:bg-rose-950 text-zinc-400 hover:text-rose-600 transition-colors"
+                        title="Delete this clause"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Active Redline vs Toxic Original Display */}
@@ -626,6 +961,12 @@ export default function ArenaPage() {
             isSaving={isSavingDebate}
             isAutoGenerating={Boolean(autoGeneratingMap[selectedClause?.id])}
             currentLanguage={currentLanguage}
+            sourceDoc={selectedClause?.source_doc}
+            onRunLiveGroqDebate={() => {
+              if (selectedClause) {
+                fetchLiveDebateForClause(selectedClause, currentLanguage);
+              }
+            }}
             onLanguageChange={(lang) => {
               setCurrentLanguage(lang);
               if (selectedClause) {

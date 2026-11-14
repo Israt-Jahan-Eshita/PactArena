@@ -43,6 +43,8 @@ interface LiveAgentVoiceChatProps {
   isAutoGenerating?: boolean;
   currentLanguage?: string;
   onLanguageChange?: (lang: string) => void;
+  onRunLiveGroqDebate?: () => void;
+  sourceDoc?: string;
 }
 
 const SUPPORTED_LANGUAGES = [
@@ -69,6 +71,8 @@ export default function LiveAgentVoiceChat({
   isAutoGenerating = false,
   currentLanguage = 'en',
   onLanguageChange,
+  onRunLiveGroqDebate,
+  sourceDoc,
 }: LiveAgentVoiceChatProps) {
   const { saveFinding } = useVault();
 
@@ -380,17 +384,33 @@ export default function LiveAgentVoiceChat({
             <span className="text-[10px] font-mono tracking-wider text-zinc-500 uppercase block font-semibold">
               3-AGENT ADVERSARIAL ARENA
             </span>
-            <h3 className="text-sm font-bold text-zinc-950 dark:text-zinc-100 flex items-center gap-2">
+            <h3 className="text-sm font-bold text-zinc-950 dark:text-zinc-100 flex items-center gap-2 flex-wrap">
               Clause {clauseNumber}
               <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-300 font-mono border border-zinc-300 dark:border-zinc-700">
                 {clauseCategory}
               </span>
+              {sourceDoc && (
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-mono border border-emerald-200 dark:border-emerald-800/80">
+                  {sourceDoc}
+                </span>
+              )}
             </h3>
           </div>
         </div>
 
         {/* Global Controls: Language Selector & Strict Voice Readout Toggle */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {onRunLiveGroqDebate && (
+            <button
+              onClick={onRunLiveGroqDebate}
+              disabled={isBusy}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[11px] font-bold transition-all shadow-sm"
+              title="Convene live 3-Agent Groq LLM debate for this clause on-demand"
+            >
+              {isBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span>⚡</span>}
+              <span>{isBusy ? 'Groq Debating...' : 'Run Groq Debate'}</span>
+            </button>
+          )}
           {/* Language Selector */}
           <div className="flex items-center bg-zinc-100 dark:bg-zinc-800/80 rounded-lg p-0.5 border border-zinc-300 dark:border-zinc-700">
             {SUPPORTED_LANGUAGES.map((l) => (

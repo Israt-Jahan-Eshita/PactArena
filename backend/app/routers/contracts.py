@@ -138,7 +138,7 @@ def list_contracts(
         ensure_deal_room_seeded(c.id, db)
         params = json.loads(c.extracted_parameters_json) if c.extracted_parameters_json else {}
         attached_files = params.get("attached_files")
-        if not attached_files:
+        if attached_files is None:
             if "saas" in c.id.lower():
                 attached_files = ["Master_Subscription_Agreement.pdf", "Exhibit_A_SLA_Commitments.pdf", "Data_Protection_Addendum.pdf"]
             elif "nrb" in c.id.lower():
@@ -350,8 +350,30 @@ def get_contract_details(
     ensure_deal_room_seeded(contract_id, db)
     ensure_mcp_logs_seeded(contract_id, db)
 
+    params = json.loads(contract.extracted_parameters_json) if contract.extracted_parameters_json else {
+        "V": 100000, "r": 0.05/7.0, "t_grace": 0, "L_cap": 0, "W_unpaid": 30000, "P_sla": 10000
+    }
+
+    attached_files = params.get("attached_files")
+    if attached_files is None:
+        if "saas" in contract.id.lower():
+            attached_files = ["Master_Subscription_Agreement.pdf", "Exhibit_A_SLA_Commitments.pdf", "Data_Protection_Addendum.pdf"]
+        elif "nrb" in contract.id.lower():
+            attached_files = ["Cross_Border_Joint_Venture_Agreement.pdf", "NRB_Foreign_Exchange_Addendum.pdf", "Escrow_Terms_Schedule.pdf"]
+        elif "it" in contract.id.lower():
+            attached_files = ["Software_Development_SLA_Master.pdf", "Milestone_Delivery_Schedule.pdf", "IP_Assignment_Annexure.pdf"]
+        else:
+            attached_files = [f"{contract.title.replace(' ', '_')}.pdf"]
+
+    clause_doc_map = params.get("clause_doc_map") or {}
+
     clauses_data = []
-    for cl in contract.clauses:
+    for idx, cl in enumerate(contract.clauses):
+        source_doc = (
+            clause_doc_map.get(str(cl.id))
+            or clause_doc_map.get(str(cl.clause_number))
+            or (attached_files[idx % len(attached_files)] if attached_files else f"{contract.title.replace(' ', '_')}.pdf")
+        )
         clauses_data.append({
             "id": cl.id,
             "clause_number": cl.clause_number,
@@ -363,7 +385,8 @@ def get_contract_details(
             "agent_debate": json.loads(cl.agent_debate_json) if cl.agent_debate_json else None,
             "redline_options": json.loads(cl.redline_options_json) if cl.redline_options_json else None,
             "selected_redline": cl.selected_redline,
-            "is_saved": bool(cl.is_saved)
+            "is_saved": bool(cl.is_saved),
+            "source_doc": source_doc
         })
 
     edges_data = [
@@ -394,21 +417,6 @@ def get_contract_details(
     graph_engine = ContractGraphEngine()
     graph_engine.build_graph(clauses_data, edges_data)
     graph_topology = graph_engine.export_react_flow_topology()
-
-    params = json.loads(contract.extracted_parameters_json) if contract.extracted_parameters_json else {
-        "V": 100000, "r": 0.05/7.0, "t_grace": 0, "L_cap": 0, "W_unpaid": 30000, "P_sla": 10000
-    }
-
-    attached_files = params.get("attached_files")
-    if not attached_files:
-        if "saas" in contract.id.lower():
-            attached_files = ["Master_Subscription_Agreement.pdf", "Exhibit_A_SLA_Commitments.pdf", "Data_Protection_Addendum.pdf"]
-        elif "nrb" in contract.id.lower():
-            attached_files = ["Cross_Border_Joint_Venture_Agreement.pdf", "NRB_Foreign_Exchange_Addendum.pdf", "Escrow_Terms_Schedule.pdf"]
-        elif "it" in contract.id.lower():
-            attached_files = ["Software_Development_SLA_Master.pdf", "Milestone_Delivery_Schedule.pdf", "IP_Assignment_Annexure.pdf"]
-        else:
-            attached_files = [f"{contract.title.replace(' ', '_')}.pdf"]
 
     members_data = [
         {
@@ -501,19 +509,43 @@ async def analyze_upload_contract(
         raise HTTPException(status_code=400, detail="Please select at least one contract PDF to ingest.")
 
     file_names = [f.filename for f in upload_list if f and f.filename]
-    combined_bytes = bytearray()
+    all_raw_texts = []
+    all_anonymized_texts = []
+    raw_clauses = []
+    extracted_obs = []
+    extracted_fin = {}
+    clause_doc_map: Dict[str, str] = {}
+
     for f in upload_list:
         if f:
             content = await f.read()
-            combined_bytes.extend(content)
-            
-    parsed = extract_pdf_content(bytes(combined_bytes))
+            fname = f.filename or "Uploaded_Contract.pdf"
+            parsed_single = extract_pdf_content(content)
+            if parsed_single.get("raw_text"):
+                all_raw_texts.append(f"=== DOCUMENT: {fname} ===\n" + parsed_single["raw_text"])
+            if parsed_single.get("anonymized_text"):
+                all_anonymized_texts.append(parsed_single["anonymized_text"])
+            if not extracted_fin and parsed_single.get("financial_params"):
+                extracted_fin = parsed_single["financial_params"]
+            for rc in parsed_single.get("clauses", []):
+                rc_copy = dict(rc)
+                rc_copy["source_doc"] = fname
+                raw_clauses.append(rc_copy)
+            for ob in parsed_single.get("obligations", []):
+                extracted_obs.append(ob)
+
+    parsed = {
+        "raw_text": "\n\n".join(all_raw_texts),
+        "anonymized_text": "\n\n".join(all_anonymized_texts),
+        "financial_params": extracted_fin,
+        "clauses": raw_clauses,
+        "obligations": extracted_obs
+    }
     
     contract_id = f"contract-{uuid.uuid4().hex[:12]}"
     contract_title = title or (file_names[0].replace(".pdf", "").replace("_", " ").title() if file_names else "Enterprise Commercial Agreement")
 
     # Dynamically extract financial parameters (V, r, t_grace, L_cap, W_unpaid, P_sla) from PDF text
-    extracted_fin = parsed.get("financial_params") or {}
     v_val = float(extracted_fin.get("V", 120000.0))
     r_val = float(extracted_fin.get("r", 0.035 / 7.0))
     params = {
@@ -523,7 +555,8 @@ async def analyze_upload_contract(
         "L_cap": float(extracted_fin.get("L_cap", 0.0)),
         "W_unpaid": float(extracted_fin.get("W_unpaid", round(v_val * 0.25, 2))),
         "P_sla": float(extracted_fin.get("P_sla", round(v_val * 0.05, 2))),
-        "attached_files": file_names or [f"{contract_title.replace(' ', '_')}.pdf"]
+        "attached_files": file_names or [f"{contract_title.replace(' ', '_')}.pdf"],
+        "clause_doc_map": clause_doc_map
     }
 
     new_contract = Contract(
@@ -577,10 +610,19 @@ async def analyze_upload_contract(
         )
         db.add(audit_log)
 
-    # Process Clauses with 3-Agent War-Room (Ingests all detected clauses up to 35)
-    raw_clauses = parsed.get("clauses", [])
+    # Process Clauses with deterministic CUAD baseline (Groq LLM runs on-demand when user selects PDFs in War-Room)
     if not raw_clauses:
-        raw_clauses = [{"clause_number": "1.0", "title": "General Terms", "text": parsed["anonymized_text"][:500], "page": 1, "cuad_category": "Operational Commitment", "rule_code": "CUAD-OPS-012", "risk_score": 50.0, "risk_level": "SAFE"}]
+        raw_clauses = [{
+            "clause_number": "1.0",
+            "title": "General Terms",
+            "text": parsed["anonymized_text"][:500],
+            "page": 1,
+            "cuad_category": "Operational Commitment",
+            "rule_code": "CUAD-OPS-012",
+            "risk_score": 50.0,
+            "risk_level": "SAFE",
+            "source_doc": file_names[0] if file_names else f"{contract_title.replace(' ', '_')}.pdf"
+        }]
 
     clause_objs = []
     for idx, rc in enumerate(raw_clauses[:35]):  # Process up to 35 clauses across multi-page contract
@@ -590,6 +632,8 @@ async def analyze_upload_contract(
         c_rule = rc.get("rule_code", "CUAD-OPS-012")
         risk_score = float(rc.get("risk_score", 70.0))
         risk_level = rc.get("risk_level", "HIGH" if risk_score > 70 else "SAFE")
+        source_doc = rc.get("source_doc") or (file_names[idx % len(file_names)] if file_names else f"{contract_title.replace(' ', '_')}.pdf")
+        clause_doc_map[str(c_num)] = source_doc
 
         debate_res = run_3_agent_warroom_debate(
             clause_number=c_num,
@@ -616,8 +660,13 @@ async def analyze_upload_contract(
         db.add(cl_obj)
         clause_objs.append(cl_obj)
 
-    # Flush clauses so they receive IDs
+    # Flush clauses so they receive IDs and persist clause_doc_map by both clause ID and clause number
     db.flush()
+    for cl_obj in clause_objs:
+        if str(cl_obj.clause_number) in clause_doc_map:
+            clause_doc_map[str(cl_obj.id)] = clause_doc_map[str(cl_obj.clause_number)]
+    params["clause_doc_map"] = clause_doc_map
+    new_contract.extracted_parameters_json = json.dumps(params)
 
     # Build and persist directed graph edges & circular deadlock detection
     graph_engine = ContractGraphEngine()
@@ -657,7 +706,6 @@ async def analyze_upload_contract(
         new_contract.overall_risk_score = round(avg_score, 1)
 
     # Dynamically persist extracted obligations from parsed contract clauses
-    extracted_obs = parsed.get("obligations") or []
     db_obligations = []
     for ob_data in extracted_obs:
         db_obligations.append(
@@ -678,24 +726,11 @@ async def analyze_upload_contract(
     ensure_deal_room_seeded(new_contract.id, db)
     ensure_mcp_logs_seeded(new_contract.id, db)
 
-    # Non-blocking background pre-warm for top 3 highest-risk clauses via live Groq LLM
-    top_clauses = sorted(clause_objs, key=lambda c: c.risk_score, reverse=True)[:3]
-    for tc in top_clauses:
-        background_tasks.add_task(
-            prewarm_top_clause_debate,
-            new_contract.id,
-            tc.id,
-            tc.clause_number,
-            tc.original_text,
-            tc.cuad_category,
-            tc.risk_level,
-            tc.risk_score
-        )
-
     return {
         "message": "Contract uploaded and analyzed successfully",
         "contract_id": new_contract.id,
-        "clauses_extracted": len(clause_objs)
+        "clauses_extracted": len(clause_objs),
+        "attached_files": params["attached_files"]
     }
 
 @router.patch("/{contract_id}/clauses/{clause_id}/redline")
@@ -703,7 +738,7 @@ def update_selected_redline(
     contract_id: str,
     clause_id: str,
     payload: Dict[str, str],
-    current_user: User = Depends(require_admin_user),
+    current_user: User = Depends(require_current_user),
     db: Session = Depends(get_db)
 ):
     """
@@ -1182,4 +1217,174 @@ def get_deal_room_audit_diffs(
         }
         for a in diffs
     ]
+
+
+@router.delete("/{contract_id}")
+def delete_contract(
+    contract_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
+    """Deletes an entire contract repository and all associated clauses, edges, obligations, deal-room members, and vault findings."""
+    contract = db.query(Contract).filter(Contract.id == contract_id).first()
+    if not contract:
+        raise HTTPException(status_code=404, detail="Contract not found")
+
+    title = contract.title
+    db.query(EvidenceVaultFinding).filter(EvidenceVaultFinding.contract_id == contract_id).delete(synchronize_session=False)
+    db.query(MCPExecutionLog).filter(MCPExecutionLog.contract_id == contract_id).delete(synchronize_session=False)
+    db.query(AuditDiffLog).filter(AuditDiffLog.contract_id == contract_id).delete(synchronize_session=False)
+    db.query(ContractMember).filter(ContractMember.contract_id == contract_id).delete(synchronize_session=False)
+    db.query(ContractObligation).filter(ContractObligation.contract_id == contract_id).delete(synchronize_session=False)
+    db.query(ClauseGraphEdge).filter(ClauseGraphEdge.contract_id == contract_id).delete(synchronize_session=False)
+    db.query(ContractClause).filter(ContractClause.contract_id == contract_id).delete(synchronize_session=False)
+    db.delete(contract)
+    db.commit()
+
+    return {
+        "deleted": True,
+        "contract_id": contract_id,
+        "message": f"Contract '{title}' and all associated records deleted successfully."
+    }
+
+
+@router.delete("/{contract_id}/documents")
+def delete_contract_document(
+    contract_id: str,
+    filename: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
+    """Deletes a specific attached PDF document from a contract, removes its mapped clauses, and recalculates overall risk."""
+    contract = db.query(Contract).filter(Contract.id == contract_id).first()
+    if not contract:
+        raise HTTPException(status_code=404, detail="Contract not found")
+
+    params = json.loads(contract.extracted_parameters_json) if contract.extracted_parameters_json else {
+        "V": 100000, "r": 0.05/7.0, "t_grace": 0, "L_cap": 0, "W_unpaid": 30000, "P_sla": 10000
+    }
+
+    attached_files = params.get("attached_files")
+    if attached_files is None:
+        if "saas" in contract.id.lower():
+            attached_files = ["Master_Subscription_Agreement.pdf", "Exhibit_A_SLA_Commitments.pdf", "Data_Protection_Addendum.pdf"]
+        elif "nrb" in contract.id.lower():
+            attached_files = ["Cross_Border_Joint_Venture_Agreement.pdf", "NRB_Foreign_Exchange_Addendum.pdf", "Escrow_Terms_Schedule.pdf"]
+        elif "it" in contract.id.lower():
+            attached_files = ["Software_Development_SLA_Master.pdf", "Milestone_Delivery_Schedule.pdf", "IP_Assignment_Annexure.pdf"]
+        else:
+            attached_files = [f"{contract.title.replace(' ', '_')}.pdf"]
+
+    clause_doc_map = params.get("clause_doc_map") or {}
+    all_clauses = list(contract.clauses)
+
+    # Ensure deterministic clause-to-document mapping exists before removing filename
+    for idx, cl in enumerate(all_clauses):
+        if str(cl.id) not in clause_doc_map and str(cl.clause_number) not in clause_doc_map:
+            mapped_doc = attached_files[idx % len(attached_files)] if attached_files else filename
+            clause_doc_map[str(cl.id)] = mapped_doc
+            clause_doc_map[str(cl.clause_number)] = mapped_doc
+
+    updated_files = [f for f in attached_files if f != filename]
+
+    # Delete clauses mapped to this document if other documents remain in the repository
+    removed_clause_numbers = []
+    if len(updated_files) > 0:
+        for cl in all_clauses:
+            doc_for_cl = clause_doc_map.get(str(cl.id)) or clause_doc_map.get(str(cl.clause_number))
+            if doc_for_cl == filename:
+                removed_clause_numbers.append(cl.clause_number)
+                db.delete(cl)
+                clause_doc_map.pop(str(cl.id), None)
+                clause_doc_map.pop(str(cl.clause_number), None)
+
+    params["attached_files"] = updated_files
+    params["clause_doc_map"] = clause_doc_map
+    contract.extracted_parameters_json = json.dumps(params)
+    db.flush()
+
+    remaining_clauses = db.query(ContractClause).filter(ContractClause.contract_id == contract_id).all()
+    if remaining_clauses:
+        total_score = 0.0
+        for c in remaining_clauses:
+            sel = (c.selected_redline or "ORIGINAL").upper()
+            if sel == "BALANCED":
+                total_score += c.risk_score * 0.35
+            elif sel == "AGGRESSIVE":
+                total_score += c.risk_score * 0.20
+            elif sel == "FALLBACK":
+                total_score += c.risk_score * 0.50
+            else:
+                total_score += c.risk_score
+        contract.overall_risk_score = round(total_score / len(remaining_clauses), 1)
+    else:
+        contract.overall_risk_score = 0.0
+
+    try:
+        audit_log = AuditDiffLog(
+            contract_id=contract_id,
+            actor_email=current_user.email,
+            actor_role=current_user.role,
+            action_type="DOCUMENT_DELETED",
+            old_value=filename,
+            new_value=f"{len(updated_files)} Documents Active",
+            diff_summary=f"Removed PDF document '{filename}' ({len(removed_clause_numbers)} clauses pruned) and recalibrated risk score to {contract.overall_risk_score}/100."
+        )
+        db.add(audit_log)
+    except Exception:
+        pass
+
+    db.commit()
+
+    return {
+        "deleted_filename": filename,
+        "attached_files": updated_files,
+        "removed_clauses": removed_clause_numbers,
+        "updated_overall_risk_score": contract.overall_risk_score
+    }
+
+
+@router.delete("/{contract_id}/clauses/{clause_id}")
+def delete_contract_clause(
+    contract_id: str,
+    clause_id: str,
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db)
+):
+    """Deletes an individual clause from a contract and recalculates overall risk score."""
+    clause = db.query(ContractClause).filter(ContractClause.id == clause_id, ContractClause.contract_id == contract_id).first()
+    if not clause:
+        raise HTTPException(status_code=404, detail="Clause not found")
+
+    c_num = clause.clause_number
+    db.delete(clause)
+    db.flush()
+
+    remaining_clauses = db.query(ContractClause).filter(ContractClause.contract_id == contract_id).all()
+    contract = db.query(Contract).filter(Contract.id == contract_id).first()
+    new_overall = 0.0
+    if remaining_clauses:
+        total_score = 0.0
+        for c in remaining_clauses:
+            sel = (c.selected_redline or "ORIGINAL").upper()
+            if sel == "BALANCED":
+                total_score += c.risk_score * 0.35
+            elif sel == "AGGRESSIVE":
+                total_score += c.risk_score * 0.20
+            elif sel == "FALLBACK":
+                total_score += c.risk_score * 0.50
+            else:
+                total_score += c.risk_score
+        new_overall = round(total_score / len(remaining_clauses), 1)
+
+    if contract:
+        contract.overall_risk_score = new_overall
+
+    db.commit()
+    return {
+        "deleted_clause_id": clause_id,
+        "deleted_clause_number": c_num,
+        "updated_overall_risk_score": new_overall
+    }
+
 

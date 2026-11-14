@@ -10,7 +10,8 @@ import {
   Users,
   ShieldCheck,
   ChevronRight,
-  ExternalLink
+  ExternalLink,
+  Trash2
 } from 'lucide-react';
 import { useVault } from '@/context/VaultContext';
 import DealRoomAccessModal from '@/components/DealRoomAccessModal';
@@ -38,9 +39,19 @@ export interface ContractItem {
 
 interface DocumentIntegrationCardProps {
   contract: ContractItem;
+  isSelected?: boolean;
+  onToggleSelect?: (contractId: string) => void;
+  onDeleteContract?: (contractId: string) => void;
+  onDeleteDocument?: (contractId: string, filename: string) => void;
 }
 
-export default function DocumentIntegrationCard({ contract }: DocumentIntegrationCardProps) {
+export default function DocumentIntegrationCard({
+  contract,
+  isSelected = false,
+  onToggleSelect,
+  onDeleteContract,
+  onDeleteDocument,
+}: DocumentIntegrationCardProps) {
   const router = useRouter();
   const { findings } = useVault();
   const [dealRoomOpen, setDealRoomOpen] = useState(false);
@@ -72,9 +83,9 @@ export default function DocumentIntegrationCard({ contract }: DocumentIntegratio
   };
 
   const handleCardClick = (e: React.MouseEvent) => {
-    // Only navigate if the click was not on an interactive button/link
+    // Only navigate if the click was not on an interactive button/link/input
     const target = e.target as HTMLElement;
-    if (target.closest('button') || target.closest('a')) {
+    if (target.closest('button') || target.closest('a') || target.closest('input') || target.closest('label')) {
       return;
     }
     router.push(`/contracts/${contract.id}`);
@@ -83,13 +94,32 @@ export default function DocumentIntegrationCard({ contract }: DocumentIntegratio
   return (
     <div 
       onClick={handleCardClick}
-      className="glass-panel rounded-2xl p-5 bracket-card border border-zinc-200 dark:border-zinc-700/60 shadow-lg hover:border-zinc-400 dark:hover:border-zinc-500 transition-all duration-200 flex flex-col justify-between font-sans cursor-pointer group"
+      className={`glass-panel rounded-2xl p-5 bracket-card border shadow-lg transition-all duration-200 flex flex-col justify-between font-sans cursor-pointer group ${
+        isSelected
+          ? 'border-2 border-emerald-500 dark:border-emerald-400 ring-2 ring-emerald-500/20 bg-emerald-50/10 dark:bg-emerald-950/10'
+          : 'border-zinc-200 dark:border-zinc-700/60 hover:border-zinc-400 dark:hover:border-zinc-500'
+      }`}
     >
       {/* Top Header */}
       <div>
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex-1">
             <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
+              {onToggleSelect && (
+                <label
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 cursor-pointer font-bold"
+                  title="Select this repository for single or combined War-Room debate"
+                >
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => onToggleSelect(contract.id)}
+                    className="w-3 h-3 rounded border-emerald-400 text-emerald-600 focus:ring-0 cursor-pointer"
+                  />
+                  <span>{isSelected ? 'SELECTED' : 'SELECT'}</span>
+                </label>
+              )}
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-semibold">
                 {contract.jurisdiction}
               </span>
@@ -123,49 +153,79 @@ export default function DocumentIntegrationCard({ contract }: DocumentIntegratio
             </p>
           </div>
 
-          {/* Radial Risk Score Gauge */}
-          <div className="flex flex-col items-center shrink-0">
-            <div
-              className={`w-12 h-12 rounded-full border-2 flex items-center justify-center font-mono font-bold text-sm ${
-                isCritical
-                  ? 'border-rose-500 text-rose-700 bg-rose-50 dark:bg-rose-950/50 dark:text-rose-400 shadow-sm'
-                  : isModerate
-                  ? 'border-amber-500 text-amber-700 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-400'
-                  : 'border-emerald-500 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-400'
-              }`}
-            >
-              {riskScore}
+          {/* Radial Risk Score Gauge + Delete Contract Action */}
+          <div className="flex flex-col items-end gap-1.5 shrink-0">
+            {onDeleteContract && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDeleteContract(contract.id);
+                }}
+                className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/70 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/80 transition-colors"
+                title={`Delete contract repository "${contract.title}"`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <div className="flex flex-col items-center">
+              <div
+                className={`w-12 h-12 rounded-full border-2 flex items-center justify-center font-mono font-bold text-sm ${
+                  isCritical
+                    ? 'border-rose-500 text-rose-700 bg-rose-50 dark:bg-rose-950/50 dark:text-rose-400 shadow-sm'
+                    : isModerate
+                    ? 'border-amber-500 text-amber-700 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-400'
+                    : 'border-emerald-500 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-400'
+                }`}
+              >
+                {riskScore}
+              </div>
+              <span className="text-[9px] font-mono text-zinc-500 uppercase mt-1 font-semibold">
+                {isCritical ? 'CRITICAL RISK' : isModerate ? 'MODERATE' : 'ACCEPTABLE'}
+              </span>
             </div>
-            <span className="text-[9px] font-mono text-zinc-500 uppercase mt-1 font-semibold">
-              {isCritical ? 'CRITICAL RISK' : isModerate ? 'MODERATE' : 'ACCEPTABLE'}
-            </span>
           </div>
         </div>
 
-        {/* Uploaded Documents List with 1-Click PDF Open */}
+        {/* Uploaded Documents List with 1-Click PDF Open & Per-PDF Delete */}
         <div className="my-2.5 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
           <div className="flex items-center justify-between text-[10px] font-mono uppercase font-bold text-zinc-500">
             <span className="flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-rose-500" />
               <span>Documents ({attachedFiles.length}):</span>
             </span>
-            <span className="text-[10px] font-sans text-zinc-400 lowercase italic">click to open pdf</span>
+            <span className="text-[10px] font-sans text-zinc-400 lowercase italic">click to open · trash to delete</span>
           </div>
           <div className="space-y-1">
             {attachedFiles.slice(0, 3).map((f, i) => (
-              <button
+              <div
                 key={i}
-                type="button"
-                onClick={(e) => handleOpenPdf(f, e)}
-                className="w-full text-left text-[11px] font-mono text-zinc-800 dark:text-zinc-200 truncate flex items-center justify-between gap-1.5 p-1 rounded hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors group/doc"
-                title={`Click to open and read ${f}`}
+                className="w-full text-[11px] font-mono text-zinc-800 dark:text-zinc-200 flex items-center justify-between gap-1.5 p-1 rounded hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors group/doc"
               >
-                <div className="flex items-center gap-1.5 truncate">
+                <button
+                  type="button"
+                  onClick={(e) => handleOpenPdf(f, e)}
+                  className="flex items-center gap-1.5 truncate flex-1 text-left"
+                  title={`Click to open and read ${f}`}
+                >
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
                   <span className="truncate group-hover/doc:underline">{f}</span>
-                </div>
-                <ExternalLink className="w-3 h-3 text-zinc-400 shrink-0 opacity-0 group-hover/doc:opacity-100 transition-opacity" />
-              </button>
+                  <ExternalLink className="w-3 h-3 text-zinc-400 shrink-0 opacity-0 group-hover/doc:opacity-100 transition-opacity" />
+                </button>
+                {onDeleteDocument && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteDocument(contract.id, f);
+                    }}
+                    className="p-1 rounded hover:bg-rose-100 dark:hover:bg-rose-950 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors shrink-0"
+                    title={`Delete PDF document "${f}"`}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
             ))}
             {attachedFiles.length > 3 && (
               <div className="text-[10px] font-mono text-zinc-500 pl-3">

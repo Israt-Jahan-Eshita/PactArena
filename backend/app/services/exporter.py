@@ -68,21 +68,28 @@ def generate_redlined_markdown(contract: Any, clauses: List[Any]) -> str:
         md.append("")
         
         # Parse redline options
+        sel_upper = (cl.selected_redline or "ORIGINAL").upper()
         selected_text = cl.original_text
         if cl.redline_options_json:
             try:
                 opts = json.loads(cl.redline_options_json)
-                sel_key = cl.selected_redline.lower() if cl.selected_redline else "balanced"
-                selected_opt = opts.get(sel_key, opts.get("balanced", {}))
-                selected_text = selected_opt.get("text", cl.original_text)
-                prob = selected_opt.get("acceptance_prob", 85.0)
-                md.append(f"#### Active Redline ({cl.selected_redline} - Client Acceptance Probability: {prob}%):")
+                if sel_upper == "ORIGINAL":
+                    bal_opt = opts.get("balanced", {})
+                    rec_text = bal_opt.get("text", cl.original_text) if isinstance(bal_opt, dict) else str(bal_opt)
+                    prob = bal_opt.get("acceptance_prob", 92.0) if isinstance(bal_opt, dict) else 92.0
+                    md.append("#### Status: UNMODIFIED ORIGINAL (No Redline Applied Yet)")
+                    md.append(f"**Recommended Balanced Option (Acceptance Probability: {prob}%):**\n```\n{rec_text}\n```")
+                else:
+                    sel_key = sel_upper.lower()
+                    selected_opt = opts.get(sel_key, opts.get("balanced", {}))
+                    selected_text = selected_opt.get("text", cl.original_text) if isinstance(selected_opt, dict) else str(selected_opt)
+                    prob = selected_opt.get("acceptance_prob", 85.0) if isinstance(selected_opt, dict) else 85.0
+                    md.append(f"#### Active Applied Redline ({sel_upper} - Client Acceptance Probability: {prob}%):")
+                    md.append(f"**Applied Amendment:**\n```\n{selected_text}\n```")
             except Exception:
-                md.append("#### Active Redline:")
+                md.append(f"#### Active Redline ({sel_upper}):\n```\n{selected_text}\n```")
         else:
-            md.append("#### Active Redline:")
-
-        md.append(f"**Proposed Modification:**\n```\n{selected_text}\n```")
+            md.append(f"#### Active Redline ({sel_upper}):\n```\n{selected_text}\n```")
         md.append("")
 
         if cl.agent_debate_json:
