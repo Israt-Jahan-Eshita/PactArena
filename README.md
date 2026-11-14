@@ -5,147 +5,128 @@
 Domain & Track: JusticeSphere AI — ContractMind (Challenge #46)
 Target Audience: Software Exporters, Freelance Agencies, Non-Resident Bangladeshi (NRB) Investors & SMEs
 Compliance Standard: Pre-Signature Operational Decision Support System (Non-Law Firm Replacement)
-Core Stack: Python (FastAPI), PostgreSQL 18, Next.js 15, NetworkX, NumPy, SciPy, PyMuPDF, Groq API, MCP SDK
+Live Deployment:
+  - Frontend: https://pactarena-frontend.onrender.com
+  - Backend:  https://pactarena-backend.onrender.com
+  - API Docs: https://pactarena-backend.onrender.com/docs
+Core Stack: Python 3.11 (FastAPI), Supabase PostgreSQL 17, Next.js 15 (Turbopack), Docker, NetworkX, NumPy, SciPy, PyMuPDF, Groq API, Model Context Protocol (MCP) SDK
 ```
 
 ---
 
 ## 1. Executive Summary
 
-PactArena AI is an enterprise-grade pre-signature contract risk simulation system designed to solve the fatal failure modes of modern Large Language Model (LLM) legal assistants. Standard generative AI contract tools review clauses in isolation, routinely missing multi-page circular deadlock traps, hidden cash-flow liabilities, and operational service-level agreement (SLA) mismatches.
+**PactArena AI** is an enterprise-grade pre-signature contract risk simulation system engineered to eliminate the systemic failure modes of modern generative AI legal assistants. Standard Large Language Models (LLMs) review contract clauses in isolation, routinely missing multi-page circular deadlock traps, hidden cash-flow liabilities, and operational service-level agreement (SLA) mismatches.
 
-PactArena introduces a hybrid Neuro-Symbolic architecture combining:
-1. **Topological Graph Cycle Analysis (`NetworkX`):** Formal directed graph mapping with safe Directed Acyclic Graph (DAG) condensation to detect multi-hop circular traps across pages.
-2. **Deterministic Financial Math Engine (`NumPy`/`SciPy`):** Sub-millisecond worst-case exposure calculation ($E_{\text{worst}}$) coupled with a 500-run vectorized Monte Carlo Value-at-Risk (VaR) simulator.
-3. **105 Canonical Risk Rules:** Distilled from the Atticus Contract Understanding Dataset (CUAD v1) across 41 legal categories.
-4. **Standardized Model Context Protocol (MCP) Server:** Exposing 5 symbolic verification tools with millisecond database audit logging.
-5. **3-Agent Adversarial Negotiation War-Room:** Opposing Counsel, User Defender, and Arbiter personas generating 3 Pareto-optimal redline choices with quantified Client Acceptance Probabilities.
-
----
-
-## 2. The Core Problem
-
-Real-world commercial agreements for software development, IT outsourcing, and cross-border joint ventures contain systemic structural vulnerabilities:
-
-```
-+-------------------------------------------------------------------------------------------------------+
-|                                    THE THREE COMMERCIAL DEADFALLS                                    |
-+-----------------------------------+-----------------------------------+-------------------------------+
-| 1. Cross-Clause Circular Traps    | 2. Operational SLA Mismatches     | 3. Unhedged Financial Exposure|
-| Clause 3.1 ties payment to UAT    | Contract promises 4.0h Severity 1 | Uncapped consequential damages|
-| sign-off; Annex B.4 allows        | recovery; engineering historical  | combined with subjective UAT  |
-| infinite client revisions; Clause | P90 resolution time is 9.5 hours. | acceptance withholding 100% of|
-| 14.2 assesses 5% weekly delay     | Signing creates instant breach    | milestone capital indefinitely|
-| penalties. Deadlock is guaranteed.| and EUR 2,500/hr cash penalties.  | without statutory interest.   |
-+-----------------------------------+-----------------------------------+-------------------------------+
-```
+PactArena introduces a production-hardened **Neuro-Symbolic architecture** coupling:
+1. **Symbolic Topology Graph Cycle Engine (`NetworkX`):** Directed graph mapping with safe Strongly Connected Component (SCC) condensation and domino cascade analysis to detect circular deadlocks (e.g., Clause 3.1 $\leftrightarrow$ Annex B.4 $\leftrightarrow$ Clause 14.2).
+2. **Deterministic Financial Math Engine (`NumPy`/`SciPy`):** Sub-millisecond closed-form worst-case cash exposure ($E_{\text{worst}}$) coupled with a 500-run vectorized LogNormal/Beta Monte Carlo Value-at-Risk (VaR) simulator at 60 FPS.
+3. **105 Canonical CUAD Playbook Rules:** Calibrated from the Atticus Contract Understanding Dataset (CUAD v1) across 41 risk categories, with real-time audit diff logging.
+4. **Standardized Model Context Protocol (MCP) Server:** Exposing 5 symbolic verification tools with millisecond database telemetry recording (`mcp_execution_logs`).
+5. **3-Agent Adversarial Negotiation War-Room:** Opposing Counsel, User Defender, and Arbiter personas generating mathematically derived Pareto-optimal redlines with quantifiable counterparty acceptance probabilities and Web Speech API multilingual narration.
+6. **Strict Authentication & Role-Based Access Control (RBAC):** JWT-governed `<AuthGuard>` route blocker distinguishing standard `USER` (read-only with in-memory what-if simulations) from `SUPER_ADMIN` (full edit, upload, member provisioning, and DB persistence rights).
+7. **End-to-End Enterprise Governance:** An Ethical Wall Deal-Room with 1-click member soft-toggles, a PostgreSQL-synced Evidence Vault, and dynamic PDF financial and obligation extraction.
 
 ---
 
-## 3. System Architecture & Data Flow
+## 2. System Architecture & Dual-Engine Pipeline
 
 ```mermaid
-graph TD
-    A[Contract PDF / 1-Click Demo] --> B[PyMuPDF Fast Parser]
-    B --> C[PII Anonymization Shield]
-    C -->|Emails, Phones, IBANs Masked| D[Structured Clause & Table Ingestion]
-    
-    subgraph Symbolic Engine
-        D --> E[105-Rule CUAD v1 Registry]
-        D --> F[NetworkX Directed Graph Engine]
-        F --> G[Tarjan SCC & nx.condensation DAG]
-        D --> H[Deterministic Math Engine]
-        H --> I[500-Run NumPy Monte Carlo Simulator]
+flowchart TD
+    subgraph L1["1. Perception & Anonymization Layer"]
+        A["Contract PDF Ingestion\n(MSA, SLA, SOW, Escrow)"] --> B["PyMuPDF (fitz) Sub-Second Parser\n(Text, Tables, Page Boundaries)"]
+        B --> C["Regex PII Anonymization Shield\n(Masks Emails, Phones, Bank IBANs, Tax IDs)"]
+        C --> D["Dynamic Parameter & Obligation Extractor\n(Parses V, r, t_grace, L_cap, Net-30 Deadlines)"]
     end
 
-    subgraph MCP Plugin Telemetry
-        E <--> J[MCP JSON-RPC Server]
-        F <--> J
-        H <--> J
-        K[(PostgreSQL: sla_telemetry_profiles)] <--> J
-        J --> L[(PostgreSQL: mcp_execution_logs)]
+    subgraph L2["2. Dual-Engine Core: Neuro-Symbolic"]
+        direction LR
+        subgraph Symbolic["Symbolic Deterministic Engine"]
+            E["105-Rule CUAD v1 Registry\n(PostgreSQL: playbook_rules)"]
+            F["NetworkX Directed Graph Engine\n(Tarjan SCC & nx.condensation)"]
+            G["NumPy/SciPy Monte Carlo Simulator\n(500-Run Vectorized LogNormal VaR)"]
+        end
+        subgraph Neural["Neural Generative Engine"]
+            H["Groq LLM (Qwen 27B / Llama 70B)\n(Multi-turn Adversarial Debate)"]
+            I["3-Agent Persona War-Room\n(Opposing Counsel vs Defender vs Arbiter)"]
+            J["Pareto Acceptance Probability\n(Aggressive, Balanced, Fallback Redlines)"]
+            H --> I --> J
+        end
     end
 
-    subgraph Adversarial Negotiation
-        D & E & G & J --> M[3-Agent War-Room]
-        M --> N[Agent 1: Opposing Counsel]
-        M --> O[Agent 2: User Defender]
-        M --> P[Agent 3: Arbiter & Optimizer]
-        P --> Q[3 Pareto Redlines: Aggressive, Balanced, Fallback]
+    subgraph L3["3. Protocol & Execution Layer"]
+        K["PactArena MCP Server\n(5 Standardized JSON-RPC Tools)"]
+        L["Telemetry & Latency Tracer\n(PostgreSQL: mcp_execution_logs)"]
+        M["Web Speech API Narration\n(EN, বাংলা, ES, FR, DE)"]
+        K <--> L
     end
 
-    subgraph Client Deliverables
-        Q & I --> R[ContractMind Interactive Dashboard]
-        R --> S[Structured Obligations JSON]
-        R --> T[RFC-5545 .ics Calendar]
-        R --> U[Redlined Contract Markdown]
+    subgraph L4["4. Enterprise Governance & Storage Layer"]
+        N["Supabase PostgreSQL 17\n(contracts, clauses, edges, obligations)"]
+        O["Evidence Vault Sync\n(PostgreSQL: evidence_vault_findings)"]
+        P["Deal-Room Ethical Wall\n(1-Click Soft Toggle & Audit Diff Logs)"]
+        Q["Strict JWT RBAC\n(AuthGuard: USER vs SUPER_ADMIN)"]
     end
+
+    L1 --> L2
+    Symbolic <--> Neural
+    L2 --> L3
+    L3 --> L4
 ```
 
 ---
 
-## 4. Algorithmic & Mathematical Formulations
+## 3. Key Modules & Technical Innovations
 
-### 4.1 Safe DAG Handling via Graph Condensation (Gotcha #1 Fix)
-In cyclic contracts, standard topological sorting and longest-path routines fail with `NetworkXUnfeasible`. PactArena implements Strongly Connected Component (SCC) condensation:
+### 3.1 Symbolic Topology & Circular Trap Detection
+* **The Fatal Trap:** Standard MSA contracts often trap vendors:
+  * **Clause 3.1:** Payment contingent on subjective client UAT sign-off.
+  * **Annex B.4:** Mandates unlimited revisions during UAT without additional compensation.
+  * **Clause 14.2:** Assesses a 5% weekly delay penalty, which client uses to delay sign-off and withhold payments indefinitely.
+* **The Graph Fix:** PactArena builds a NetworkX directed graph from extracted cross-references and computes Strongly Connected Components (SCC). Safe condensation prevents `NetworkXUnfeasible` runtime exceptions and identifies the exact longest domino cascade.
 
-$$\mathcal{G}_{\text{cond}} = \text{Condense}(\mathcal{G}, \text{SCC}(\mathcal{G}))$$
+### 3.2 Dynamic PDF Financial & Obligation Extraction
+* Uploaded PDFs are no longer bound to static defaults. `pdf_parser.py` dynamically extracts:
+  * **Contract Value ($V$):** Regex extraction of currency strings (`$150,000`, `USD`, `EUR`, `BDT`).
+  * **Late Penalty Rate ($r$):** Daily/weekly penalty percentages converted to fractional daily rates.
+  * **Grace Period ($t_{\text{grace}}$):** Detection of contractual cure windows (e.g., 10 business days).
+  * **Liability Cap ($L_{\text{cap}}$):** Identifies uncapped liability triggers ($L_{\text{cap}} = 0$) or percentage caps.
+  * **Obligations Schedule:** Extracts Net-30 payment deadlines, recurring maintenance cycles, and penalty triggers into `contract_obligations`.
 
-$$\mathcal{P}_{\text{longest}} = \text{Expand}\Big(\text{DAG\_Longest\_Path}(\mathcal{G}_{\text{cond}})\Big)$$
+### 3.3 60 FPS Financial Exposure Simulator & Monte Carlo VaR
+* Instantaneous dual-curve comparison between **Uncapped Exposure** and **PactArena Redlined Cap** over a 60-day horizon:
+  
+  $$E_{\text{worst}}(\Delta t, s) = \min\Big(L_{\text{cap}},\; W_{\text{unpaid}} \cdot (1 + s) + V \cdot r \cdot \max(0, \Delta t - t_{\text{grace}}) + P_{\text{sla}}\Big)$$
 
-This deterministically flags circular deadlock loops while identifying non-cyclic multi-hop risk cascades without runtime exceptions.
+* Vectorized 500-run NumPy Monte Carlo simulation generates $P_{10}$, $P_{50}$ (Median VaR), and $P_{95}$ (Worst-Case VaR), delivering an average **52% to 60% risk reduction**.
 
-### 4.2 Deterministic Worst-Case Financial Exposure ($E_{\text{worst}}$)
-Computes instantaneous cash-flow loss in $<1\text{ ms}$ for 60 FPS slider interactions:
+### 3.4 3-Agent Adversarial War-Room & Pareto Redlines
+* Live multi-turn debate streamed via Groq LLM:
+  * **Opposing Counsel:** Aggressively argues the counterparty's one-sided clauses.
+  * **User Defender:** Advocates for the vendor's engineering capacity and revenue protection.
+  * **The Arbiter:** Generates 3 Pareto-optimal redlines (Aggressive, Balanced, Safe Fallback) with calculated counterparty acceptance probabilities.
+* Pre-warms the top 3 highest-risk clauses in non-blocking background workers upon upload.
 
-$$E_{\text{worst}}(\Delta t, s) = \min\Big(L_{\text{cap}},\; W_{\text{unpaid}} \cdot (1 + s) + V \cdot r \cdot \max(0, \Delta t - t_{\text{grace}}) + P_{\text{sla}}\Big)$$
+### 3.5 Model Context Protocol (MCP) Server
+PactArena implements an internal JSON-RPC MCP server conforming to the 2024-11-05 specification with 5 registered tools:
+1. `lookup_cuad_playbook_rules`: Matches clauses against 105 canonical rules.
+2. `check_engineering_sla_capacity`: Evaluates historical MTTR against Gaussian breach probability.
+3. `analyze_clause_dependency_graph`: Runs cycle and domino analysis via NetworkX.
+4. `simulate_financial_exposure_curve`: Computes closed-form $E_{\text{worst}}$ and Monte Carlo distributions.
+5. `generate_obligations_schedule`: Exports RFC-5545 iCalendar schedules and JSON matrices.
 
-Where:
-* $V$: Total contract value ($)
-* $W_{\text{unpaid}}$: Work-in-progress value subject to withholding ($)
-* $s$: Scope creep percentage ($0.0 \le s \le 0.5$)
-* $r$: Daily late penalty rate
-* $\Delta t$: Delay in calendar days
-* $t_{\text{grace}}$: Contractual cure or grace period (days)
-* $L_{\text{cap}}$: Total liability cap ($\infty$ if uncapped; capped at $1.0 \times V$ under PactArena balanced redlines)
-* $P_{\text{sla}}$: SLA breach penalty assessed from velocity telemetry
-
-### 4.3 Stochastic 500-Run Monte Carlo Simulation
-Evaluates Value-at-Risk (VaR) across 500 randomized parameter shocks:
-* Payment delay distribution: $\Delta t \sim \text{LogNormal}(\mu, \sigma)$
-* Scope expansion shocks: $s \sim \text{Beta}(2.0, 5.0) \times 0.5$
-* Computes percentiles: $P_{10}$, $P_{50}$ (Median), and $P_{95}$ (Worst-Case VaR), benchmarking Original Uncapped terms against PactArena Capped terms.
-
-### 4.4 Pareto Client Acceptance Probability
-Quantifies counterparty signing likelihood for each redline proposal:
-
-$$\text{Acceptance Score} = 100 \times \Big(1 - w_1 \cdot D_{\text{CUAD}} - w_2 \cdot \text{OneSidedPenalty}\Big)$$
-
-* **Option A (Aggressive):** Maximum vendor protection ($\sim 45\%-60\%$ acceptance)
-* **Option B (Balanced Win-Win):** Bilateral compromise with cure periods ($\sim 88\%-92\%$ acceptance) [Recommended]
-* **Option C (Safe Fallback):** Minimal friction edit ($\sim 93\%-98\%$ acceptance)
-
----
-
-## 5. Model Context Protocol (MCP) Server Specification
-
-PactArena operates an internal JSON-RPC Model Context Protocol (MCP) server providing verifiable symbolic audit tools to AI reasoning agents.
-
-| MCP Tool Name | Input Parameters | Output Payload | Telemetry Target |
-| :--- | :--- | :--- | :--- |
-| `lookup_cuad_playbook_rules` | `clause_text`, `category`, `playbook_type` | Matched rule codes, risk weights, gold standard clauses | `mcp_execution_logs` |
-| `check_engineering_sla_capacity` | `promised_resolution_hours`, `org_name` | Mean MTTR, P90 hours, Gaussian breach probability % | `sla_telemetry_profiles` |
-| `analyze_clause_dependency_graph` | `contract_id` | React Flow topology, detected cycles, domino chains | `clause_graph_edges` |
-| `simulate_financial_exposure_curve` | `contract_value`, `delay_days`, `scope_creep_pct` | $E_{\text{worst}}$, P10/P50/P95 VaR, histogram distributions | Numerical Engine |
-| `generate_obligations_schedule` | `contract_id` | Structured JSON schedule, RFC-5545 iCalendar data | Exporter Service |
+### 3.6 Enterprise Deal-Room & PostgreSQL Evidence Vault
+* **Ethical Wall Isolation:** Separate access levels for Client, Assigned Staff, Legal Auditor, and Vendor.
+* **1-Click Soft Toggle:** Switch member status (`ACTIVE` $\leftrightarrow$ `DISABLED`) without data destruction, recording immutable entries in `AuditDiffLog`.
+* **Evidence Vault Sync:** Pin critical findings into the Evidence Vault; automatically syncs between browser `localStorage` and the `evidence_vault_findings` PostgreSQL table.
 
 ---
 
-## 6. Relational Database Schema (PostgreSQL 18)
+## 4. Relational Database Schema (Supabase PostgreSQL 17)
 
 ```
 users
-├── id (UUID / String, PK)
+├── id (String, PK)
 ├── full_name (String)
 ├── email (String, Unique)
 ├── password_hash (String, Bcrypt)
@@ -153,41 +134,22 @@ users
 ├── organization_type (Enum: FREELANCER, AGENCY, NRB_INVESTOR)
 └── created_at (Timestamp)
 
-playbook_rules (105 Canonical Rules across 41 CUAD v1 Categories)
-├── id (UUID / String, PK)
-├── rule_code (String, Unique, e.g., CUAD-TERM-001)
-├── cuad_category (String, Indexed)
-├── playbook_type (Enum: IT_EXPORTER, NRB_CROSS_BORDER, SAAS_VENDOR)
-├── rule_title (String)
-├── risk_weight (Integer, 1 to 10)
-├── detection_pattern (Text)
-├── gold_standard_clause (Text)
-└── is_active (Boolean)
-
-sla_telemetry_profiles
-├── id (UUID / String, PK)
-├── org_name (String)
-├── avg_bug_fix_hours (Float)
-├── p90_delivery_buffer_days (Float)
-├── max_safe_penalty_pct (Float)
-└── historical_on_time_rate (Float)
-
 contracts
 ├── id (String, PK)
 ├── user_id (FK -> users.id)
 ├── title (String)
 ├── counterparty_name (String)
 ├── jurisdiction (String)
-├── playbook_used (String)
+├── playbook_used (Enum: IT_EXPORTER, NRB_CROSS_BORDER, SAAS_VENDOR)
 ├── raw_text (Text)
-├── extracted_parameters_json (Text, V, r, t_grace, L_cap)
+├── extracted_parameters_json (Text, {V, r, t_grace, L_cap, W_unpaid, P_sla})
 ├── overall_risk_score (Float, 0-100)
-├── status (String)
+├── status (Enum: PENDING, ANALYZED, REDLINED, SIGNED)
 └── created_at (Timestamp)
 
 contract_clauses
 ├── id (String, PK)
-├── contract_id (FK -> contracts.id)
+├── contract_id (FK -> contracts.id, Cascade Delete)
 ├── clause_number (String)
 ├── page_number (Integer)
 ├── cuad_category (String)
@@ -196,11 +158,12 @@ contract_clauses
 ├── risk_score (Float)
 ├── agent_debate_json (Text)
 ├── redline_options_json (Text)
-└── selected_redline (Enum: ORIGINAL, AGGRESSIVE, BALANCED, FALLBACK)
+├── selected_redline (Enum: ORIGINAL, AGGRESSIVE, BALANCED, FALLBACK)
+└── is_saved (Boolean)
 
 clause_graph_edges
 ├── id (String, PK)
-├── contract_id (FK -> contracts.id)
+├── contract_id (FK -> contracts.id, Cascade Delete)
 ├── source_clause_id (String)
 ├── target_clause_id (String)
 ├── relationship_type (Enum: TRIGGERS_PENALTY, BLOCKS_PAYMENT, OVERRIDES_CAP, CIRCULAR_DEADLOCK)
@@ -209,16 +172,60 @@ clause_graph_edges
 
 contract_obligations
 ├── id (String, PK)
-├── contract_id (FK -> contracts.id)
-├── party (Enum: VENDOR, CLIENT)
+├── contract_id (FK -> contracts.id, Cascade Delete)
+├── party (Enum: VENDOR, CLIENT, MUTUAL)
 ├── obligation_title (String)
 ├── due_days_from_start (Integer)
-├── recurring_cycle (String)
+├── recurring_cycle (Enum: ONE_OFF, WEEKLY, MONTHLY, QUARTERLY, ANNUAL, CONTINUOUS)
 └── penalty_trigger (Text)
+
+evidence_vault_findings
+├── id (String, PK, vf-*)
+├── contract_id (FK -> contracts.id, Cascade Delete)
+├── user_email (String)
+├── finding_type (Enum: clause, trap, financial, agent_note)
+├── title (String)
+├── category (String)
+├── severity (Enum: CRITICAL, HIGH, MEDIUM, SAFE)
+├── content (Text)
+├── recommendation (Text, Nullable)
+├── timestamp_ms (BigInteger)
+└── created_at (Timestamp)
+
+contract_members
+├── id (String, PK)
+├── contract_id (FK -> contracts.id, Cascade Delete)
+├── user_email (String)
+├── full_name (String)
+├── deal_role (Enum: CLIENT, ASSIGNED_STAFF, LEGAL_AUDITOR, VENDOR)
+├── status (Enum: ACTIVE, DISABLED, REVOKED)
+└── created_at / updated_at (Timestamp)
+
+audit_diff_logs
+├── id (String, PK)
+├── contract_id (FK -> contracts.id, Cascade Delete)
+├── actor_email (String)
+├── actor_role (String)
+├── action_type (String)
+├── old_value (Text, Nullable)
+├── new_value (Text, Nullable)
+├── diff_summary (Text)
+└── timestamp (Timestamp)
+
+playbook_rules (105 Canonical Rules)
+├── id (String, PK)
+├── rule_code (String, Unique)
+├── cuad_category (String)
+├── playbook_type (Enum: IT_EXPORTER, NRB_CROSS_BORDER, SAAS_VENDOR)
+├── rule_title (String)
+├── risk_weight (Integer, 1-10)
+├── detection_pattern (Text)
+├── gold_standard_clause (Text)
+└── is_active (Boolean)
 
 mcp_execution_logs
 ├── id (String, PK)
-├── contract_id (String)
+├── contract_id (String, Nullable)
 ├── tool_name (String)
 ├── input_payload_json (Text)
 ├── output_payload_json (Text)
@@ -228,53 +235,161 @@ mcp_execution_logs
 
 ---
 
-## 7. API Specification
+## 5. API Specification & RBAC Matrix
 
-| Method | Endpoint | Description | Auth Required |
+| Method | Endpoint | Description | Role / Auth |
 | :--- | :--- | :--- | :---: |
-| `GET` | `/api/health` | Service health status and database connectivity check | None |
-| `POST` | `/api/auth/register` | User registration with password hashing | None |
-| `POST` | `/api/auth/login` | JWT Bearer token generation | None |
-| `GET` | `/api/auth/me` | Fetch active user identity and profile | Bearer Token |
-| `POST` | `/api/auth/demo-switch` | 1-Click judge role toggle (`USER` $\leftrightarrow$ `SUPER_ADMIN`) | None |
-| `GET` | `/api/contracts` | List all analyzed contracts | None |
-| `GET` | `/api/contracts/{id}` | Full contract graph, clauses, parameters & debate state | None |
-| `POST` | `/api/contracts/upload` | Ingestion pipeline for custom contract PDFs | None |
-| `POST` | `/api/contracts/analyze-demo/{id}` | Instant 1-click judge loader for pre-seeded contracts | None |
-| `PATCH` | `/api/contracts/{id}/clauses/{cid}/redline` | Apply redline option & recalculate contract risk score | None |
-| `POST` | `/api/contracts/{id}/simulate` | Zero-latency financial calculation ($E_{\text{worst}}$ + Monte Carlo) | None |
-| `GET` | `/api/contracts/{id}/export-json` | Download structured obligations & parameters JSON | None |
-| `GET` | `/api/contracts/{id}/export-ics` | Download RFC-5545 iCalendar deliverable schedule | None |
-| `GET` | `/api/contracts/{id}/export-markdown` | Download formatted Redlined Contract Document | None |
-| `GET` | `/api/mcp/tools` | Return registered MCP schemas (2024-11-05 spec) | None |
-| `POST` | `/api/mcp/execute` | Live execution testbed for MCP tools | None |
-| `GET` | `/api/mcp/logs/{contract_id}` | Real-time audit trail of tool invocations | None |
-| `GET` | `/api/playbooks/rules` | Search and filter 105 canonical legal rules | None |
-| `PUT` | `/api/admin/rules/{id}` | Super Admin toggle for rule activation and risk weight | Super Admin |
-| `GET` | `/api/admin/telemetry` | Governance metrics & engineering SLA profiles | Super Admin |
+| `GET` | `/api/health` | Health check & Supabase connection test | Public |
+| `POST` | `/api/auth/register` | User registration with bcrypt hashing | Public |
+| `POST` | `/api/auth/login` | JWT generation (`access_token`) | Public |
+| `POST` | `/api/auth/demo-switch` | 1-Click test switcher (`USER` $\leftrightarrow$ `SUPER_ADMIN`) | Demo Accounts Only |
+| `GET` | `/api/auth/me` | Fetch authenticated identity & role | `require_current_user` |
+| `GET` | `/api/contracts` | List contracts with real cycle & rule counts | `require_current_user` |
+| `GET` | `/api/contracts/{id}` | Full contract graph, clauses & parameters | `require_current_user` |
+| `POST` | `/api/contracts/upload` | Ingest multi-PDF suite with dynamic financial extraction | `require_admin_user` |
+| `PATCH` | `/api/contracts/{id}/clauses/{cid}/redline` | Persist selected redline & update score | `require_admin_user` |
+| `POST` | `/api/contracts/{id}/simulate` | Run vectorized 500-run Monte Carlo simulation | `require_current_user` |
+| `GET` | `/api/contracts/{id}/export-json` | Download structured parameters JSON | `require_current_user` |
+| `GET` | `/api/contracts/{id}/export-ics` | Download RFC-5545 iCalendar schedule | `require_current_user` |
+| `GET` | `/api/contracts/{id}/export-markdown`| Download Redlined Markdown document | `require_current_user` |
+| `GET` | `/api/contracts/vault/all` | List all saved findings from PostgreSQL | `require_current_user` |
+| `POST` | `/api/contracts/vault/findings` | Persist finding to PostgreSQL | `require_current_user` |
+| `DELETE`| `/api/contracts/vault/findings/{id}` | Delete specific finding from PostgreSQL | `require_current_user` |
+| `POST` | `/api/contracts/{id}/deal-room/members` | Provision Deal-Room member under Ethical Wall | `require_admin_user` |
+| `PATCH` | `/api/contracts/{id}/deal-room/members/{mid}/status` | Soft-toggle member status (`ACTIVE` $\leftrightarrow$ `DISABLED`) | `require_admin_user` |
+| `GET` | `/api/mcp/tools` | Return official MCP tool schemas | Public |
+| `POST` | `/api/mcp/execute` | Live execution testbed for MCP tools | `require_current_user` |
+| `GET` | `/api/mcp/execution-logs` | Real-time audit trail of tool invocations | `require_current_user` |
+| `GET` | `/api/playbooks/rules` | Fetch 105 canonical rules | `require_current_user` |
+| `PUT` | `/api/admin/rules/{id}` | Calibrate rule activation & risk weight | `require_admin_user` |
 
 ---
 
-## 8. Ethical AI Safeguards & Legal Compliance
+## 6. Deployment & Environment Setup
 
-* **Operational Decision-Support Standard:** PactArena AI is badged and governed as a pre-signature risk simulation tool, not a replacement for a qualified attorney.
-* **PII Anonymization Shield:** An automated regex masking pass redacts sensitive personal identifers before any external LLM inference:
-  * Emails $\rightarrow$ `[REDACTED_EMAIL]`
-  * IBAN & Bank Accounts $\rightarrow$ `[REDACTED_BANK_ACCOUNT]`
-  * Phone Numbers $\rightarrow$ `[REDACTED_PHONE]`
-  * Tax IDs & SSNs $\rightarrow$ `[REDACTED_TAX_ID]`
-* **Human-in-the-Loop Override:** All extracted parameters ($V, r, t_{\text{grace}}, L_{\text{cap}}$) feature direct manual override fields in the UI, ensuring legal practitioners retain full control over analytical assumptions.
+### 6.1 Database Setup (Supabase Managed PostgreSQL)
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Retrieve your database connection URI from **Project Settings $\rightarrow$ Database $\rightarrow$ Connection String (URI)**.
+   * Format: `postgresql://postgres:[PASSWORD]@[HOST]:5432/postgres?sslmode=require`
+   * Or Session Pooler (port `6543`): `postgresql://postgres.[REF]:[PASSWORD]@[HOST]:6543/postgres?sslmode=require`
+3. Set `DATABASE_URL` in your backend environment variables.
 
 ---
 
-## 9. Local Installation & Development
+### 6.2 Backend Deployment on Render
 
-### 9.1 Prerequisites
+1. On [render.com](https://render.com), create a new **Web Service** connected to your repository.
+2. Configure settings:
+   * **Root Directory:** `backend`
+   * **Runtime:** `Python 3` (or choose `Docker` to use `backend/Dockerfile`)
+   * **Build Command:** `pip install -r requirements.txt`
+   * **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers`
+3. Configure Environment Variables:
+   ```env
+   DATABASE_URL=postgresql://postgres:[PASSWORD]@[HOST]:5432/postgres?sslmode=require
+   JWT_SECRET=your_super_secret_jwt_key_here
+   GROQ_API_KEY=gsk_your_groq_api_key_here
+   GROQ_TEXT_MODEL=qwen/qwen3.8-27b
+   ENVIRONMENT=production
+   ```
+4. Run the seed script once to populate 105 CUAD rules, demo contracts, and SLA profiles:
+   * Open the **Render Shell** tab and run:
+     ```bash
+     python -m app.seed
+     ```
+
+---
+
+### 6.3 Backend Docker Deployment
+
+The `backend/Dockerfile` provides an optimized container image based on `python:3.11-slim` with system libraries for PyMuPDF and PostgreSQL.
+
+#### Build & Run with Docker:
+```bash
+# From repository root:
+docker build -t pactarena-backend ./backend
+
+# Run container:
+docker run -d \
+  -p 8000:8000 \
+  -e DATABASE_URL="postgresql://postgres:[PASSWORD]@[HOST]:5432/postgres?sslmode=require" \
+  -e JWT_SECRET="your_jwt_secret" \
+  -e GROQ_API_KEY="your_groq_api_key" \
+  -e ENVIRONMENT="production" \
+  --name pactarena-backend \
+  pactarena-backend
+```
+
+#### Run Database Seeder inside Docker:
+```bash
+docker exec -it pactarena-backend python -m app.seed
+```
+
+---
+
+### 6.4 Frontend Deployment on Render (or Vercel)
+
+1. Create a new **Web Service** on Render (or import to Vercel).
+2. Configure settings:
+   * **Root Directory:** `frontend`
+   * **Build Command:** `npm run build`
+   * **Start Command:** `npm run start` (or `npx next start -p $PORT`)
+3. Configure Environment Variables:
+   ```env
+   NEXT_PUBLIC_API_URL=https://pactarena-backend.onrender.com
+   GROQ_API_KEY=gsk_your_groq_api_key_here
+   GROQ_TEXT_MODEL=qwen/qwen3.8-27b
+   ```
+
+---
+
+### 6.5 Full-Stack Docker Compose (Optional)
+
+Create a `docker-compose.yml` in the project root:
+
+```yaml
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - GROQ_TEXT_MODEL=qwen/qwen3.8-27b
+      - ENVIRONMENT=production
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:8000
+      - GROQ_API_KEY=${GROQ_API_KEY}
+    depends_on:
+      - backend
+    restart: unless-stopped
+```
+
+---
+
+## 7. Local Development Setup
+
+### 7.1 Prerequisites
 * Python 3.11+
 * Node.js 20+
-* PostgreSQL 15+ (local instance or cloud Supabase)
+* PostgreSQL 15+ (Local or remote Supabase instance)
 
-### 9.2 Backend Setup
+### 7.2 Backend Setup
 ```bash
 cd backend
 python -m venv venv
@@ -286,49 +401,43 @@ source venv/bin/activate
 
 pip install -r requirements.txt
 
-# Configure environment:
+# Create .env from example and set DATABASE_URL, JWT_SECRET, GROQ_API_KEY:
 cp .env.example .env
-# Update DATABASE_URL with your PostgreSQL credentials
 
-# Run database seeder (seeds 105 rules, SLA profiles, and 3 demo contracts):
+# Seed 105 rules, demo contracts, and SLA profiles:
 python -m app.seed
 
 # Start FastAPI development server:
 uvicorn app.main:app --reload --port 8000
 ```
 
-### 9.3 Frontend Setup
+### 7.3 Frontend Setup
 ```bash
 cd frontend
 npm install --legacy-peer-deps
 
-# Start Next.js development server:
-npm run dev
+# Create .env.local:
+# NEXT_PUBLIC_API_URL=http://localhost:8000
+
+# Start Turbopack Next.js development server:
+npm run dev -- --turbopack
 ```
-
-Access the application in your browser at `http://localhost:3000`.
-
----
-
-## 10. Production Deployment
-
-### Database (Supabase Managed PostgreSQL)
-1. Create a free project at [supabase.com](https://supabase.com).
-2. Retrieve the PostgreSQL URI from `Project Settings -> Database -> Connection String (URI)`.
-3. Set this connection string as `DATABASE_URL` in your backend environment.
-
-### Backend (Render Web Service)
-1. Deploy `backend/` as a Python Web Service on Render.
-2. Build Command: `pip install -r requirements.txt`
-3. Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-4. Set Environment Variables: `DATABASE_URL`, `JWT_SECRET`, `ENVIRONMENT=production`.
-
-### Frontend (Vercel)
-1. Import repository on [vercel.com](https://vercel.com).
-2. Set Root Directory to `frontend`.
-3. Set Environment Variable: `NEXT_PUBLIC_API_URL` pointing to your deployed backend URL.
+Open `http://localhost:3000` in your browser.
 
 ---
 
-## 11. License & Academic Attribution
-Developed for the **JusticeSphere AI Hackathon 2026 (Challenge #46: ContractMind)** under the MIT License. Grounded in the open-source Contract Understanding Atticus Dataset (CUAD v1).
+## 8. Test Accounts for Evaluation
+
+| Role | Email | Password | Permissions & Capabilities |
+| :--- | :--- | :--- | :--- |
+| **Super Admin** | `admin@pactarena.ai` | `admin123` | **Full Access:** Upload custom contract PDFs, calibrate 105 CUAD rules, soft-toggle Deal-Room members, persist redlines to PostgreSQL. |
+| **Standard User** | `demo@pactarena.ai` | `demo123` | **View & In-Memory Simulate:** Access all dashboards, run 60 FPS financial simulations, live Groq debates (`SIMULATE MODE · NOT SAVED TO DB`). Write endpoints blocked via `HTTP 403`. |
+
+*Note: 1-click role switching in the navigation dock is strictly restricted to demo test accounts.*
+
+---
+
+## 9. License & Attribution
+
+Developed under the **MIT License** for the **JusticeSphere AI Hackathon 2026 (Challenge #46: ContractMind)**.  
+Built on the open-source **Atticus Contract Understanding Dataset (CUAD v1)** and the **Model Context Protocol (MCP)** specification.
