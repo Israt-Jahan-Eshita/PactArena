@@ -599,7 +599,7 @@ export default function ArenaPage() {
   };
 
   // Dynamically calculate effective risk score across the currently selected PDFs
-  const currentOverallScore = useMemo(() => {
+  const currentOverallScore = (() => {
     const scopeList = clauses.length > 0 ? clauses : allClauses;
     if (!scopeList || scopeList.length === 0) return Math.round(contract.overall_risk_score || 60);
     let total = 0;
@@ -607,7 +607,7 @@ export default function ArenaPage() {
       total += getEffectiveClauseRisk(c).score;
     });
     return Math.round(total / scopeList.length);
-  }, [clauses, allClauses, contract?.overall_risk_score]);
+  })();
 
   const isOverallSafe = currentOverallScore < 45;
   const isOverallModerate = currentOverallScore >= 45 && currentOverallScore < 75;
