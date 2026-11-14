@@ -352,14 +352,9 @@ export default function HubPage() {
             {selectedContractIds.length > 0 && (
               <button
                 onClick={handleLaunchCombinedWarRoom}
-                className="flex items-center justify-center gap-2 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider shadow-md transition-all"
+                className="flex items-center justify-center gap-2 px-5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider shadow-md transition-all"
               >
-                <Zap className="w-3.5 h-3.5" />
-                <span>
-                  {selectedContractIds.length === 1
-                    ? 'Open War-Room for Selected (1 Repository)'
-                    : `Convene Combined War-Room (${selectedContractIds.length} Repositories Combined)`}
-                </span>
+                <span>Run</span>
               </button>
             )}
           </div>

@@ -794,31 +794,20 @@ export default function ArenaPage() {
           </div>
         </div>
 
-        {/* Explicit On-Demand Groq Debate Trigger */}
+        {/* Single On-Demand Run Trigger */}
         <div className="flex flex-col items-stretch sm:items-end gap-1 shrink-0">
           <button
             onClick={handleRunGroqOnSelectedDocs}
             disabled={isRunningBatchGroq || clauses.length === 0}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider transition-all shadow-md"
-            title="Run live Groq 3-Agent debate across the clauses of your selected PDFs on demand"
+            className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider transition-all shadow-md"
+            title="Run analysis on selected PDFs"
           >
             {isRunningBatchGroq ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>{batchGroqProgress || 'Running Combined Groq Debate...'}</span>
-              </>
+              <span>{batchGroqProgress || 'Running...'}</span>
             ) : (
-              <>
-                <Zap className="w-4 h-4" />
-                <span>
-                  Convene Groq Debate ({selectedDocs.length} Selected PDF{selectedDocs.length > 1 ? 's' : ''} · {clauses.length} Clauses)
-                </span>
-              </>
+              <span>Run</span>
             )}
           </button>
-          <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400">
-            ON-DEMAND GROQ · RUNS ONLY ON SELECTED PDFS
-          </span>
         </div>
       </div>
 
@@ -1019,7 +1008,7 @@ export default function ArenaPage() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     {selectedClause?.selected_redline === 'AGGRESSIVE' && (
                       <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">
-                        ✓ APPLIED
+                        APPLIED
                       </span>
                     )}
                     <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-medium">
@@ -1042,7 +1031,7 @@ export default function ArenaPage() {
                   {applyingRedline === 'AGGRESSIVE' 
                     ? 'Recalculating Risk...' 
                     : selectedClause?.selected_redline === 'AGGRESSIVE' 
-                    ? '✓ Applied · Click to Revert' 
+                    ? 'Applied (Click to Revert)' 
                     : (isAdmin ? 'Apply Aggressive' : 'Simulate Aggressive')}
                 </button>
               </div>
@@ -1060,7 +1049,7 @@ export default function ArenaPage() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     {selectedClause?.selected_redline === 'BALANCED' && (
                       <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-emerald-600 text-white font-bold tracking-wider animate-pulse">
-                        ✓ APPLIED
+                        APPLIED
                       </span>
                     )}
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black text-white dark:bg-white dark:text-black font-bold">
@@ -1083,7 +1072,7 @@ export default function ArenaPage() {
                   {applyingRedline === 'BALANCED' 
                     ? 'Recalculating Risk...' 
                     : selectedClause?.selected_redline === 'BALANCED' 
-                    ? '✓ Active Protection (Click to Revert)' 
+                    ? 'Active Protection (Click to Revert)' 
                     : (isAdmin ? 'Apply Balanced (Recommended)' : 'Simulate Balanced (Recommended)')}
                 </button>
               </div>
@@ -1101,7 +1090,7 @@ export default function ArenaPage() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     {selectedClause?.selected_redline === 'FALLBACK' && (
                       <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">
-                        ✓ APPLIED
+                        APPLIED
                       </span>
                     )}
                     <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-medium">
@@ -1124,7 +1113,7 @@ export default function ArenaPage() {
                   {applyingRedline === 'FALLBACK' 
                     ? 'Recalculating Risk...' 
                     : selectedClause?.selected_redline === 'FALLBACK' 
-                    ? '✓ Applied · Click to Revert' 
+                    ? 'Applied (Click to Revert)' 
                     : (isAdmin ? 'Apply Fallback' : 'Simulate Fallback')}
                 </button>
               </div>

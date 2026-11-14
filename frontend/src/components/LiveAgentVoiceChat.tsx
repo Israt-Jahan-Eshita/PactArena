@@ -400,17 +400,6 @@ export default function LiveAgentVoiceChat({
 
         {/* Global Controls: Language Selector & Strict Voice Readout Toggle */}
         <div className="flex items-center gap-2 flex-wrap">
-          {onRunLiveGroqDebate && (
-            <button
-              onClick={onRunLiveGroqDebate}
-              disabled={isBusy}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[11px] font-bold transition-all shadow-sm"
-              title="Convene live 3-Agent Groq LLM debate for this clause on-demand"
-            >
-              {isBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span>⚡</span>}
-              <span>{isBusy ? 'Groq Debating...' : 'Run Groq Debate'}</span>
-            </button>
-          )}
           {/* Language Selector */}
           <div className="flex items-center bg-zinc-100 dark:bg-zinc-800/80 rounded-lg p-0.5 border border-zinc-300 dark:border-zinc-700">
             {SUPPORTED_LANGUAGES.map((l) => (
@@ -475,13 +464,13 @@ export default function LiveAgentVoiceChat({
         </div>
       </div>
 
-      {/* Progress banner during Groq live generation */}
+      {/* Progress banner during live generation */}
       {isBusy && (
         <div className="shrink-0 p-2.5 mb-2.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-100/90 dark:bg-zinc-800/90 flex items-center justify-between text-xs animate-pulse">
           <div className="flex items-center gap-2">
             <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-900 dark:text-zinc-100" />
             <span className="font-bold text-zinc-900 dark:text-zinc-100">
-              GROQ LIVE REASONING ({selectedLang.toUpperCase()})...
+              LIVE AGENT REASONING ({selectedLang.toUpperCase()})...
             </span>
           </div>
           <span className="font-mono text-[10px] text-zinc-500">DYNAMIC MULTI-AGENT</span>
