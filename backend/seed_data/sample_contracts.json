@@ -19,7 +19,7 @@
         "risk_score": 92.0,
         "agent_debate_json": "{\"opposing_counsel\": \"Client requires quality assurance before capital disbursement.\", \"user_defender\": \"Ties 100% of cash-flow to subjective sign-off, violating CUAD-REV rules.\", \"arbiter_summary\": \"Impose a 10-day deemed acceptance period with objective SOW criteria.\"}",
         "redline_options_json": "{\"aggressive\": {\"text\": \"Milestone payments shall be disbursed within 5 business days of delivery regardless of UAT review.\", \"acceptance_prob\": 45.0}, \"balanced\": {\"text\": \"Milestone payments shall be disbursed upon written acceptance or within ten (10) business days of delivery if no material defect notice is submitted.\", \"acceptance_prob\": 88.0}, \"fallback\": {\"text\": \"Payment conditioned on UAT sign-off, which shall not be unreasonably withheld beyond fifteen (15) business days.\", \"acceptance_prob\": 94.0}}",
-        "selected_redline": "BALANCED"
+        "selected_redline": "ORIGINAL"
       },
       {
         "clause_number": "Annex B.4",
@@ -30,7 +30,7 @@
         "risk_score": 95.0,
         "agent_debate_json": "{\"opposing_counsel\": \"Client needs iterative perfection before launch.\", \"user_defender\": \"Creates an infinite scope-creep loop while delay penalties accumulate!\", \"arbiter_summary\": \"Limit UAT to two revision rounds strictly focused on initial SOW specifications.\"}",
         "redline_options_json": "{\"aggressive\": {\"text\": \"Any scope modification requires an executed Change Order with additional fees at $120/hr.\", \"acceptance_prob\": 58.0}, \"balanced\": {\"text\": \"UAT is limited to two (2) rounds of defect remediation strictly against documented SOW specifications. Enhancements require a separate Change Order.\", \"acceptance_prob\": 91.0}, \"fallback\": {\"text\": \"Client may request up to three revision rounds with milestone dates automatically extended.\", \"acceptance_prob\": 96.0}}",
-        "selected_redline": "BALANCED"
+        "selected_redline": "ORIGINAL"
       },
       {
         "clause_number": "14.2",
@@ -41,7 +41,7 @@
         "risk_score": 96.0,
         "agent_debate_json": "{\"opposing_counsel\": \"Commercial deadlines must have financial teeth.\", \"user_defender\": \"Coupled with Annex B.4, this forms a lethal circular deadlock trap!\", \"arbiter_summary\": \"Cap delay liquidated damages at 5% aggregate with a 10-day cure period.\"}",
         "redline_options_json": "{\"aggressive\": {\"text\": \"Liquidated damages for delay are struck in their entirety.\", \"acceptance_prob\": 39.0}, \"balanced\": {\"text\": \"If Vendor fails to deliver due solely to gross negligence beyond a ten (10) day grace period, delay liquidated damages of 0.5% per week apply, capped at 5% of the delayed milestone.\", \"acceptance_prob\": 86.0}, \"fallback\": {\"text\": \"Delay penalties capped at 10% of total milestone value with 14-day cure period.\", \"acceptance_prob\": 95.0}}",
-        "selected_redline": "BALANCED"
+        "selected_redline": "ORIGINAL"
       },
       {
         "clause_number": "6.1",
@@ -52,7 +52,7 @@
         "risk_score": 85.0,
         "agent_debate_json": "{\"opposing_counsel\": \"Enterprise vendor must take full risk for software defects.\", \"user_defender\": \"Asymmetrical liability exposes company to existential bankruptcy.\", \"arbiter_summary\": \"Establish mutual bilateral liability cap equal to fees paid in preceding 12 months.\"}",
         "redline_options_json": "{\"aggressive\": {\"text\": \"Vendor liability is strictly capped at $5,000 for any and all claims.\", \"acceptance_prob\": 52.0}, \"balanced\": {\"text\": \"Each party aggregate liability arising out of this Agreement shall be mutually capped at total fees paid by Client in preceding 12 months.\", \"acceptance_prob\": 89.0}, \"fallback\": {\"text\": \"Vendor liability capped at 2x contract value, excluding gross negligence.\", \"acceptance_prob\": 93.0}}",
-        "selected_redline": "BALANCED"
+        "selected_redline": "ORIGINAL"
       }
     ],
     "edges": [
@@ -122,7 +122,7 @@
         "risk_score": 82.0,
         "agent_debate_json": "{\"opposing_counsel\": \"UK entity wants fixed FX rate.\", \"user_defender\": \"Exposes local NRB founder to massive currency devaluation.\", \"arbiter_summary\": \"Peg to official central bank interbank spot rate on wire date.\"}",
         "redline_options_json": "{\"aggressive\": {\"text\": \"All disbursements in GBP wire directly into offshore account.\", \"acceptance_prob\": 60.0}, \"balanced\": {\"text\": \"All disbursements shall convert using Bangladesh Bank interbank spot selling rate on wire transmission date.\", \"acceptance_prob\": 90.0}, \"fallback\": {\"text\": \"FX corridor bounded within +/- 5% of contract signing rate.\", \"acceptance_prob\": 95.0}}",
-        "selected_redline": "BALANCED"
+        "selected_redline": "ORIGINAL"
       },
       {
         "clause_number": "2.1",
@@ -133,7 +133,7 @@
         "risk_score": 88.0,
         "agent_debate_json": "{\"opposing_counsel\": \"UK investors require English court forum.\", \"user_defender\": \"Violates Bangladesh Bank FERA regulations, rendering fund transfer illegal.\", \"arbiter_summary\": \"Seat arbitration in Singapore (SIAC) recognizing cross-border statutory compliance.\"}",
         "redline_options_json": "{\"aggressive\": {\"text\": \"Disputes shall be arbitrated solely in Dhaka under Arbitration Act 2001.\", \"acceptance_prob\": 40.0}, \"balanced\": {\"text\": \"Governed by Singapore International Arbitration Centre (SIAC) rules, with mutual compliance for Bangladesh Bank capital repatriation approvals.\", \"acceptance_prob\": 87.0}, \"fallback\": {\"text\": \"LCIA arbitration in London with local statutory carve-out for foreign exchange filings.\", \"acceptance_prob\": 93.0}}",
-        "selected_redline": "BALANCED"
+        "selected_redline": "ORIGINAL"
       }
     ],
     "edges": [
@@ -175,7 +175,7 @@
         "risk_score": 94.0,
         "agent_debate_json": "{\"opposing_counsel\": \"Client e-commerce engine requires 4-hour recovery.\", \"user_defender\": \"MCP SLA Telemetry proves team historical P90 resolution time is 9.5 hours! Signing this guarantees instant breach.\", \"arbiter_summary\": \"Differentiate Initial Response (2 hrs), Workaround (8 hrs), and Permanent Patch (24 hrs).\"}",
         "redline_options_json": "{\"aggressive\": {\"text\": \"Severity 1 bug resolution provided within forty-eight (48) business hours.\", \"acceptance_prob\": 48.0}, \"balanced\": {\"text\": \"Vendor commits to 2-hour Initial Response, 8-hour Temporary Workaround, and 24-hour Permanent Patch deployment for Severity 1 incidents during business hours.\", \"acceptance_prob\": 89.0}, \"fallback\": {\"text\": \"Target resolution within 12 hours with commercially reasonable efforts.\", \"acceptance_prob\": 95.0}}",
-        "selected_redline": "BALANCED"
+        "selected_redline": "ORIGINAL"
       },
       {
         "clause_number": "2.2",
@@ -186,7 +186,7 @@
         "risk_score": 89.0,
         "agent_debate_json": "{\"opposing_counsel\": \"E-commerce downtime costs client EUR 10k/hr.\", \"user_defender\": \"Uncapped cash fines violate CUAD-LQD-007.\", \"arbiter_summary\": \"Cap SLA credits to maximum 30% of monthly retainer fee.\"}",
         "redline_options_json": "{\"aggressive\": {\"text\": \"No cash penalties shall apply to SLA breaches; service credits only.\", \"acceptance_prob\": 55.0}, \"balanced\": {\"text\": \"SLA breach remedies are strictly limited to service billing credits, capped at maximum 30% of the applicable monthly support retainer.\", \"acceptance_prob\": 88.0}, \"fallback\": {\"text\": \"Cash penalties capped at 10% of monthly retainer.\", \"acceptance_prob\": 94.0}}",
-        "selected_redline": "BALANCED"
+        "selected_redline": "ORIGINAL"
       }
     ],
     "edges": [

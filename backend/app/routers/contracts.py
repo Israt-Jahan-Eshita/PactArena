@@ -765,9 +765,26 @@ def update_selected_redline(
     except Exception as e:
         print(f"Audit log warning: {e}")
 
+    # Calculate effective clause score and risk level for UI feedback
+    base_score = clause.risk_score
+    if new_redline == "BALANCED":
+        effective_clause_score = round(base_score * 0.35, 1)
+        effective_clause_level = "SAFE"
+    elif new_redline == "AGGRESSIVE":
+        effective_clause_score = round(base_score * 0.20, 1)
+        effective_clause_level = "SAFE"
+    elif new_redline == "FALLBACK":
+        effective_clause_score = round(base_score * 0.50, 1)
+        effective_clause_level = "MEDIUM" if effective_clause_score < 60 else "HIGH"
+    else:
+        effective_clause_score = base_score
+        effective_clause_level = "CRITICAL" if base_score >= 75 else ("HIGH" if base_score >= 50 else "SAFE")
+
     return {
         "clause_id": clause.id,
         "selected_redline": clause.selected_redline,
+        "updated_clause_risk_score": effective_clause_score,
+        "updated_clause_risk_level": effective_clause_level,
         "updated_overall_risk_score": new_overall
     }
 
