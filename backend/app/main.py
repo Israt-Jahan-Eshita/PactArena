@@ -42,6 +42,12 @@ class GroqDebateRequest(BaseModel):
     clauseText: Optional[str] = ""
     category: Optional[str] = "General"
     riskLevel: Optional[str] = "HIGH"
+    riskScore: Optional[float] = 65.0
+    matchedRule: Optional[str] = None
+    graphCycleInfo: Optional[str] = None
+    slaTelemetryInfo: Optional[str] = None
+    goldStandardClause: Optional[str] = None
+    isInCycle: Optional[bool] = False
     language: Optional[str] = "en"
 
 @app.post("/api/groq/debate")
@@ -52,6 +58,12 @@ def groq_live_debate_endpoint(payload: GroqDebateRequest):
         clause_text=payload.clauseText or "",
         category=payload.category or "General",
         risk_level=payload.riskLevel or "HIGH",
+        risk_score=float(payload.riskScore or 65.0),
+        matched_rule={"rule_code": payload.matchedRule} if payload.matchedRule else None,
+        graph_cycle_info=payload.graphCycleInfo,
+        sla_telemetry_info=payload.slaTelemetryInfo,
+        gold_standard_clause=payload.goldStandardClause,
+        is_in_cycle=bool(payload.isInCycle),
         language=payload.language or "en"
     )
     return {

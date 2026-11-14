@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     
     GROQ_API_KEY: Optional[str] = None
-    GROQ_TEXT_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_TEXT_MODEL: str = "qwen/qwen3.8-27b"
     GROQ_VISION_MODEL: str = "meta-llama/llama-4-scout-17b-16e-instruct"
     
     ENVIRONMENT: str = "development"

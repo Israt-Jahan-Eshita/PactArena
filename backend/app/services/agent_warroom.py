@@ -131,20 +131,36 @@ Output ONLY valid JSON matching this exact schema:
   }}
 }}"""
 
-            client = Groq(api_key=settings.GROQ_API_KEY, timeout=8.0, max_retries=1)
-            completion = client.chat.completions.create(
-                model=settings.GROQ_TEXT_MODEL,
-                messages=[
-                    {"role": "system", "content": "You are a professional legal-tech reasoning engine. Output valid JSON only."},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.2,
-                timeout=8.0,
-                response_format={"type": "json_object"}
-            )
-            raw_content = completion.choices[0].message.content
-            parsed = json.loads(raw_content)
-            if "debate" in parsed and "options" in parsed:
+            client = Groq(api_key=settings.GROQ_API_KEY, timeout=12.0, max_retries=1)
+            candidate_models = []
+            for m in [settings.GROQ_TEXT_MODEL, "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]:
+                if m and m not in candidate_models:
+                    candidate_models.append(m)
+
+            parsed = None
+            for cand_model in candidate_models:
+                try:
+                    completion = client.chat.completions.create(
+                        model=cand_model,
+                        messages=[
+                            {"role": "system", "content": "You are a professional legal-tech reasoning engine. Output valid JSON only."},
+                            {"role": "user", "content": prompt}
+                        ],
+                        temperature=0.2,
+                        max_tokens=600,
+                        timeout=12.0,
+                        response_format={"type": "json_object"}
+                    )
+                    raw_content = completion.choices[0].message.content
+                    cand_parsed = json.loads(raw_content)
+                    if "debate" in cand_parsed and "options" in cand_parsed:
+                        parsed = cand_parsed
+                        break
+                except Exception as model_err:
+                    logger.warning(f"Groq candidate model {cand_model} failed: {model_err}")
+                    continue
+
+            if parsed and "debate" in parsed and "options" in parsed:
                 parsed["options"]["aggressive"]["acceptance_prob"] = prob_agg
                 parsed["options"]["balanced"]["acceptance_prob"] = prob_bal
                 parsed["options"]["fallback"]["acceptance_prob"] = prob_fal
