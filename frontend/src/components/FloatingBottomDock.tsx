@@ -118,16 +118,6 @@ export default function FloatingBottomDock({
               </Link>
             );
           })}
-
-          {/* Deal-Room Access & Audit Diff Trigger Pill */}
-          <button
-            onClick={() => setIsDealRoomOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 transition-colors text-xs font-semibold shadow-sm shrink-0"
-            title="Open Virtual Deal-Room Access & Transparent Audit Diff"
-          >
-            <Users className="w-3.5 h-3.5 text-zinc-800 dark:text-zinc-200" />
-            <span>DEAL-ROOM</span>
-          </button>
         </div>
 
         {/* Vertical divider */}
