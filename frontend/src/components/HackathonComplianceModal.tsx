@@ -181,8 +181,8 @@ export default function HackathonComplianceModal({ isOpen, onClose }: ModalProps
                   Full stack developed natively on Windows with modern open-source foundations:
                 </p>
                 <div className="grid grid-cols-2 gap-2 text-zinc-700 dark:text-zinc-400 text-[11px] font-mono">
-                  <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm">Backend: Python 3.11, FastAPI, SQLAlchemy</div>
-                  <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm">Database: Local PostgreSQL 18 (pactarena_db)</div>
+                  <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm">Backend: Python 3.11, FastAPI, Docker, Render</div>
+                  <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm">Database: Supabase Managed PostgreSQL 17</div>
                   <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm">Symbolic Graph: NetworkX 3.6.1</div>
                   <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm">Math Simulator: NumPy 2.4.6, SciPy 1.17.1</div>
                   <div className="p-2 rounded bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm">Frontend: Next.js 15, TypeScript, Tailwind</div>

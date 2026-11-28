@@ -105,7 +105,7 @@ flowchart TD
   * **Opposing Counsel:** Aggressively argues the counterparty's one-sided clauses.
   * **User Defender:** Advocates for the vendor's engineering capacity and revenue protection.
   * **The Arbiter:** Generates 3 Pareto-optimal redlines (Aggressive, Balanced, Safe Fallback) with calculated counterparty acceptance probabilities.
-* Pre-warms the top 3 highest-risk clauses in non-blocking background workers upon upload.
+* Supports on-demand execution across user-selected PDF scopes (single PDF, 2 PDFs combined, or full repository) with real-time risk score mitigation and live amended PDF export.
 
 ### 3.5 Model Context Protocol (MCP) Server
 PactArena implements an internal JSON-RPC MCP server conforming to the 2024-11-05 specification with 5 registered tools:
