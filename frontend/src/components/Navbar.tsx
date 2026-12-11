@@ -132,19 +132,6 @@ export default function Navbar({ onOpenMcp, onOpenCompliance }: NavbarProps) {
             </button>
           )}
 
-          {/* Upper Bar: 8/8 Hackathon Compliance Modal Trigger */}
-          {onOpenCompliance && (
-            <button
-              onClick={onOpenCompliance}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700 text-xs font-mono font-semibold transition-all shadow-sm"
-              title="Open 8/8 Hackathon Compliance Modal"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span className="hidden sm:inline">8/8 COMPLIANCE</span>
-              <span className="sm:hidden text-[11px]">8/8</span>
-            </button>
-          )}
-
           {user ? (
             <div className="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 pr-1 sm:pr-1.5 py-1 rounded-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 shadow-sm transition-colors">
               {/* Clickable Profile Pill */}

@@ -11,7 +11,6 @@ import Navbar from '@/components/Navbar';
 import AuthGuard from '@/components/AuthGuard';
 import FloatingBottomDock from '@/components/FloatingBottomDock';
 import DocumentPopupVault from '@/components/DocumentPopupVault';
-import HackathonComplianceModal from '@/components/HackathonComplianceModal';
 import McpTelemetryDrawer from '@/components/McpTelemetryDrawer';
 
 export default function RootLayout({
@@ -19,11 +18,10 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [complianceModalOpen, setComplianceModalOpen] = useState(false);
   const [mcpDrawerOpen, setMcpDrawerOpen] = useState(false);
 
   return (
-    <html lang="en" data-theme="dark">
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         <title>PactArena -- Neuro-Symbolic Contract Risk &amp; Negotiation War-Room</title>
         <meta
@@ -31,7 +29,7 @@ export default function RootLayout({
           content="Pre-Signature Operational &amp; Financial Risk Simulation Tool for Software Exporters, Freelancers &amp; NRB Investors."
         />
       </head>
-      <body className="min-h-screen flex flex-col antialiased relative selection:bg-rose-500 selection:text-white">
+      <body className="min-h-screen flex flex-col antialiased relative selection:bg-rose-500 selection:text-white" suppressHydrationWarning>
         <ThemeProvider>
           <VaultProvider>
             <AuthProvider>
@@ -41,9 +39,8 @@ export default function RootLayout({
               {/* Persistent Ethical Disclaimer Banner */}
               <DisclaimerBanner />
 
-              {/* Top Navigation Bar with MCP Drawer & Compliance Modal Triggers */}
+              {/* Top Navigation Bar with MCP Drawer Trigger */}
               <Navbar
-                onOpenCompliance={() => setComplianceModalOpen(true)}
                 onOpenMcp={() => setMcpDrawerOpen(true)}
               />
 
@@ -54,18 +51,11 @@ export default function RootLayout({
 
               {/* Scroll-Lifting Floating Bottom Dock */}
               <FloatingBottomDock
-                onOpenCompliance={() => setComplianceModalOpen(true)}
                 onOpenMcp={() => setMcpDrawerOpen(true)}
               />
 
               {/* Universal Per-Document Pop-Up Evidence File */}
               <DocumentPopupVault />
-
-              {/* Hackathon 8/8 Compliance Modal */}
-              <HackathonComplianceModal
-                isOpen={complianceModalOpen}
-                onClose={() => setComplianceModalOpen(false)}
-              />
 
               {/* Live MCP Plugin Telemetry Drawer */}
               <McpTelemetryDrawer

@@ -1,6 +1,7 @@
 import time
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
@@ -8,9 +9,14 @@ from app.config import settings
 from app.database import get_db, engine, Base
 import app.models  # Ensure all models are registered
 from app.routers import auth, admin, mcp, contracts
+from app.seed import seed_database
 
-# Create database tables automatically
+# Create database tables automatically and ensure baseline demo data is seeded
 Base.metadata.create_all(bind=engine)
+try:
+    seed_database()
+except Exception as _seed_err:
+    print(f"Startup seed warning: {_seed_err}")
 
 app = FastAPI(
     title="PactArena AI API",
@@ -26,6 +32,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    origin = request.headers.get("origin") or "*"
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Internal server error: {str(exc)}"},
+        headers={
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
+        },
+    )
 
 # Include Routers
 app.include_router(auth.router)
