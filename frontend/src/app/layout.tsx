@@ -12,6 +12,7 @@ import AuthGuard from '@/components/AuthGuard';
 import FloatingBottomDock from '@/components/FloatingBottomDock';
 import DocumentPopupVault from '@/components/DocumentPopupVault';
 import McpTelemetryDrawer from '@/components/McpTelemetryDrawer';
+import GuidedSiteTour from '@/components/GuidedSiteTour';
 
 export default function RootLayout({
   children,
@@ -19,6 +20,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const [mcpDrawerOpen, setMcpDrawerOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
 
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
@@ -39,9 +41,10 @@ export default function RootLayout({
               {/* Persistent Ethical Disclaimer Banner */}
               <DisclaimerBanner />
 
-              {/* Top Navigation Bar with MCP Drawer Trigger */}
+              {/* Top Navigation Bar with MCP Drawer & Site Tour Trigger */}
               <Navbar
                 onOpenMcp={() => setMcpDrawerOpen(true)}
+                onOpenTour={() => setTourOpen(true)}
               />
 
               {/* Main Viewport with Route Authentication Guard */}
@@ -61,6 +64,13 @@ export default function RootLayout({
               <McpTelemetryDrawer
                 isOpen={mcpDrawerOpen}
                 onClose={() => setMcpDrawerOpen(false)}
+              />
+
+              {/* Interactive First-Time & Replayable Guided Site Tour */}
+              <GuidedSiteTour
+                isOpen={tourOpen}
+                onOpen={() => setTourOpen(true)}
+                onClose={() => setTourOpen(false)}
               />
             </AuthProvider>
           </VaultProvider>

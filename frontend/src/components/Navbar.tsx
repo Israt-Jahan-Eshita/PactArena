@@ -17,15 +17,17 @@ import {
   X,
   Home,
   FileText,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Compass
 } from 'lucide-react';
 
 interface NavbarProps {
   onOpenMcp?: () => void;
   onOpenCompliance?: () => void;
+  onOpenTour?: () => void;
 }
 
-export default function Navbar({ onOpenMcp, onOpenCompliance }: NavbarProps) {
+export default function Navbar({ onOpenMcp, onOpenCompliance, onOpenTour }: NavbarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuth();
@@ -108,8 +110,20 @@ export default function Navbar({ onOpenMcp, onOpenCompliance }: NavbarProps) {
           })}
         </div>
 
-        {/* Right Controls: Theme, MCP, Compliance, User Pill, & Responsive Hamburger */}
+        {/* Right Controls: Site Tour, Theme, MCP, User Pill, & Responsive Hamburger */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Interactive Site Tour Trigger (Always Available for First-Timers & Judges) */}
+          {onOpenTour && (
+            <button
+              onClick={onOpenTour}
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 text-xs font-semibold transition-all shadow-sm"
+              title="Start Interactive Guided Site Tour"
+            >
+              <Compass className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span className="hidden sm:inline">Site Tour</span>
+            </button>
+          )}
+
           {/* Theme Toggle Button */}
           <button
             onClick={toggleTheme}
@@ -228,6 +242,19 @@ export default function Navbar({ onOpenMcp, onOpenCompliance }: NavbarProps) {
                 </Link>
               );
             })}
+            {onOpenTour && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenTour();
+                }}
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+              >
+                <Compass className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span className="truncate">Site Tour</span>
+              </button>
+            )}
           </div>
         </div>
       )}
