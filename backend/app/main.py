@@ -91,7 +91,7 @@ def groq_live_debate_endpoint(payload: GroqDebateRequest):
         "options": res.get("options")
     }
 
-@app.get("/api/health")
+@app.api_route("/api/health", methods=["GET", "HEAD"])
 def health_check(db: Session = Depends(get_db)):
     db_status = "healthy"
     try:
@@ -108,7 +108,7 @@ def health_check(db: Session = Depends(get_db)):
         "timestamp": time.time(),
     }
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def root():
     return {
         "message": "Welcome to PactArena AI API",
