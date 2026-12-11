@@ -142,3 +142,20 @@ def get_telemetry_profiles(
         ]
     }
 
+
+@router.get("/api/admin/benchmark-metrics")
+def get_cuad_benchmark_metrics():
+    """Returns reproducible CUAD v1 precision/recall/F1, graph cycle F1, and PII shield metrics."""
+    import json
+    import os
+
+    metrics_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+        "seed_data",
+        "cuad_benchmark_metrics.json",
+    )
+    if not os.path.exists(metrics_path):
+        raise HTTPException(status_code=404, detail="Benchmark metrics not generated yet")
+    with open(metrics_path, "r", encoding="utf-8") as f:
+        return json.load(f)
+

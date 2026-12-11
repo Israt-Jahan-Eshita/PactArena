@@ -17,7 +17,9 @@ import {
   FileText,
   Trash2,
   Loader2,
-  Zap
+  Zap,
+  Download,
+  XCircle
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import LiveAgentVoiceChat from '@/components/LiveAgentVoiceChat';
@@ -51,6 +53,8 @@ export default function ArenaPage() {
 
   // Redline state
   const [applyingRedline, setApplyingRedline] = useState<string | null>(null);
+  const [rejectedOptionsMap, setRejectedOptionsMap] = useState<Record<string, boolean>>({});
+  const [exportingRedlines, setExportingRedlines] = useState(false);
 
   // Dynamic debate & persistence state
   const [savedDebatesMap, setSavedDebatesMap] = useState<Record<string, boolean>>({});
@@ -481,6 +485,17 @@ export default function ArenaPage() {
         ? 'ORIGINAL'
         : optionKey;
 
+      // Clear rejected state if user accepts this option
+      if (targetRedline !== 'ORIGINAL') {
+        const rejectKey = `${selectedClause.id}:${targetRedline}`;
+        setRejectedOptionsMap((prev) => {
+          if (!prev[rejectKey]) return prev;
+          const copy = { ...prev };
+          delete copy[rejectKey];
+          return copy;
+        });
+      }
+
       const updatedClauses = (contract.clauses || []).map((c: any) => {
         if (c.id === selectedClause.id) {
           return {
@@ -526,6 +541,71 @@ export default function ArenaPage() {
       console.error('Failed to apply redline:', err);
     } finally {
       setApplyingRedline(null);
+    }
+  };
+
+  // Explicit Reject action for a Pareto Redline Proposal (marks rejected & reverts to ORIGINAL if currently active)
+  const handleRejectRedline = async (optionKey: 'AGGRESSIVE' | 'BALANCED' | 'FALLBACK') => {
+    if (!selectedClause) return;
+    const rejectKey = `${selectedClause.id}:${optionKey}`;
+    setRejectedOptionsMap((prev) => ({ ...prev, [rejectKey]: true }));
+    if (selectedClause.selected_redline === optionKey) {
+      await handleApplyRedline('ORIGINAL');
+    }
+  };
+
+  // 1-Click Export Redlined Contract (.md) directly from War-Room
+  const handleExportRedlinedMarkdown = async () => {
+    if (!contract || exportingRedlines) return;
+    setExportingRedlines(true);
+    const safeTitle = (contract.title || contractId).replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const filename = `pactarena_redlines_${safeTitle}.md`;
+    try {
+      const res = await api.get(`/api/contracts/${contractId}/export-markdown`, {
+        responseType: 'text',
+      });
+      const mdText = typeof res.data === 'string' ? res.data : JSON.stringify(res.data, null, 2);
+      const blob = new Blob([mdText], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // Client-side fallback markdown assembly so export always delivers a real downloadable file
+      const lines: string[] = [
+        `# PactArena AI — Redlined Contract Report`,
+        `**Contract:** ${contract.title}`,
+        `**Counterparty:** ${contract.counterparty_name || 'Enterprise Counterparty'}`,
+        `**Effective Overall Risk Score:** ${currentOverallScore} / 100`,
+        ``,
+        `---`,
+        ``,
+      ];
+      (contract.clauses || []).forEach((cl: any) => {
+        const sel = String(cl.selected_redline || 'ORIGINAL').toUpperCase();
+        lines.push(`## Clause ${cl.clause_number} — ${cl.cuad_category}`);
+        lines.push(`- **Status:** ${sel === 'ORIGINAL' ? 'UNMODIFIED ORIGINAL' : `ACCEPTED REDLINE (${sel})`}`);
+        lines.push(`- **Original Text:** ${cl.original_text}`);
+        if (sel !== 'ORIGINAL') {
+          lines.push(`- **Accepted Amendment:** ${getRedlineTextForClause(cl, sel)}`);
+        }
+        lines.push(``);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } finally {
+      setExportingRedlines(false);
     }
   };
 
@@ -996,134 +1076,238 @@ export default function ArenaPage() {
             {/* 3 Redline Option Cards */}
             <div className="space-y-3">
               {/* Option A: Aggressive */}
-              <div className={`p-3.5 rounded-lg border transition-all shadow-sm ${
-                selectedClause?.selected_redline === 'AGGRESSIVE'
-                  ? 'border-2 border-black dark:border-white bg-zinc-100 dark:bg-zinc-900 ring-2 ring-black/10'
-                  : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600'
-              }`}>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-bold text-zinc-950 dark:text-zinc-100 shrink-0">
-                    Option A: Aggressive
-                  </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {selectedClause?.selected_redline === 'AGGRESSIVE' && (
-                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">
-                        APPLIED
+              {(() => {
+                const isApplied = selectedClause?.selected_redline === 'AGGRESSIVE';
+                const isRejected = Boolean(selectedClause && rejectedOptionsMap[`${selectedClause.id}:AGGRESSIVE`]);
+                return (
+                  <div className={`p-3.5 rounded-lg border transition-all shadow-sm ${
+                    isApplied
+                      ? 'border-2 border-black dark:border-white bg-zinc-100 dark:bg-zinc-900 ring-2 ring-black/10'
+                      : isRejected
+                      ? 'border-rose-300/70 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/10 opacity-75'
+                      : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600'
+                  }`}>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-xs font-bold text-zinc-950 dark:text-zinc-100 shrink-0">
+                        Option A: Aggressive
                       </span>
-                    )}
-                    <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-medium">
-                      {redlineOptions.aggressive.acceptance_prob}% Acceptance
-                    </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isApplied && (
+                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">
+                            ACCEPTED
+                          </span>
+                        )}
+                        {!isApplied && isRejected && (
+                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">
+                            REJECTED
+                          </span>
+                        )}
+                        <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-medium">
+                          {redlineOptions.aggressive.acceptance_prob}% Acceptance
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-zinc-700 dark:text-zinc-300 leading-relaxed mb-3 font-sans font-normal">
+                      {redlineOptions.aggressive.text}
+                    </p>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button
+                        onClick={() => handleApplyRedline('AGGRESSIVE')}
+                        disabled={applyingRedline !== null}
+                        className={`col-span-2 py-1.5 px-2.5 rounded text-xs font-semibold border transition-all flex items-center justify-center gap-1 ${
+                          isApplied
+                            ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold shadow'
+                            : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>
+                          {applyingRedline === 'AGGRESSIVE'
+                            ? 'Saving...'
+                            : isApplied
+                            ? 'Accepted'
+                            : 'Accept'}
+                        </span>
+                      </button>
+                      <button
+                        onClick={() => handleRejectRedline('AGGRESSIVE')}
+                        disabled={applyingRedline !== null}
+                        className={`py-1.5 px-2 rounded text-xs font-semibold border transition-all flex items-center justify-center gap-1 ${
+                          isRejected
+                            ? 'bg-rose-600 text-white border-rose-600 font-bold'
+                            : 'bg-white hover:bg-rose-50 dark:bg-zinc-900 dark:hover:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-900/60'
+                        }`}
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>Reject</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-                <p className="text-[11px] text-zinc-700 dark:text-zinc-300 leading-relaxed mb-3 font-sans font-normal">
-                  {redlineOptions.aggressive.text}
-                </p>
-                <button
-                  onClick={() => handleApplyRedline('AGGRESSIVE')}
-                  disabled={applyingRedline !== null}
-                  className={`w-full py-1.5 px-3 rounded text-xs font-semibold border transition-all ${
-                    selectedClause?.selected_redline === 'AGGRESSIVE'
-                      ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold shadow'
-                      : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700'
-                  }`}
-                >
-                  {applyingRedline === 'AGGRESSIVE' 
-                    ? 'Recalculating Risk...' 
-                    : selectedClause?.selected_redline === 'AGGRESSIVE' 
-                    ? 'Applied (Click to Revert)' 
-                    : (isAdmin ? 'Apply Aggressive' : 'Simulate Aggressive')}
-                </button>
-              </div>
+                );
+              })()}
 
               {/* Option B: Balanced Win-Win [Recommended] */}
-              <div className={`p-3.5 rounded-lg border-2 shadow-md transition-all ${
-                selectedClause?.selected_redline === 'BALANCED'
-                  ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-500/20'
-                  : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900'
-              }`}>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-black text-zinc-950 dark:text-white shrink-0">
-                    Option B: Balanced Win-Win
-                  </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {selectedClause?.selected_redline === 'BALANCED' && (
-                      <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-emerald-600 text-white font-bold tracking-wider animate-pulse">
-                        APPLIED
+              {(() => {
+                const isApplied = selectedClause?.selected_redline === 'BALANCED';
+                const isRejected = Boolean(selectedClause && rejectedOptionsMap[`${selectedClause.id}:BALANCED`]);
+                return (
+                  <div className={`p-3.5 rounded-lg border-2 shadow-md transition-all ${
+                    isApplied
+                      ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-500/20'
+                      : isRejected
+                      ? 'border-rose-300/70 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/10 opacity-75'
+                      : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900'
+                  }`}>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-xs font-black text-zinc-950 dark:text-white shrink-0">
+                        Option B: Balanced Win-Win
                       </span>
-                    )}
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black text-white dark:bg-white dark:text-black font-bold">
-                      {redlineOptions.balanced.acceptance_prob}% ACCEPT
-                    </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isApplied && (
+                          <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-emerald-600 text-white font-bold tracking-wider">
+                            ACCEPTED
+                          </span>
+                        )}
+                        {!isApplied && isRejected && (
+                          <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-rose-600 text-white font-bold tracking-wider">
+                            REJECTED
+                          </span>
+                        )}
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black text-white dark:bg-white dark:text-black font-bold">
+                          {redlineOptions.balanced.acceptance_prob}% ACCEPT
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-zinc-900 dark:text-zinc-100 leading-relaxed mb-3 font-sans font-medium">
+                      {redlineOptions.balanced.text}
+                    </p>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button
+                        onClick={() => handleApplyRedline('BALANCED')}
+                        disabled={applyingRedline !== null}
+                        className={`col-span-2 py-2 px-2.5 rounded font-bold text-xs transition-all shadow-md flex items-center justify-center gap-1 ${
+                          isApplied
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600'
+                            : 'bg-zinc-950 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>
+                          {applyingRedline === 'BALANCED'
+                            ? 'Saving...'
+                            : isApplied
+                            ? 'Accepted (Active)'
+                            : 'Accept Balanced'}
+                        </span>
+                      </button>
+                      <button
+                        onClick={() => handleRejectRedline('BALANCED')}
+                        disabled={applyingRedline !== null}
+                        className={`py-2 px-2 rounded text-xs font-bold border transition-all flex items-center justify-center gap-1 ${
+                          isRejected
+                            ? 'bg-rose-600 text-white border-rose-600'
+                            : 'bg-white hover:bg-rose-50 dark:bg-zinc-900 dark:hover:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-900/60'
+                        }`}
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>Reject</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-                <p className="text-[11px] text-zinc-900 dark:text-zinc-100 leading-relaxed mb-3 font-sans font-medium">
-                  {redlineOptions.balanced.text}
-                </p>
-                <button
-                  onClick={() => handleApplyRedline('BALANCED')}
-                  disabled={applyingRedline !== null}
-                  className={`w-full py-2 px-3 rounded font-bold text-xs transition-all shadow-md ${
-                    selectedClause?.selected_redline === 'BALANCED'
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600'
-                      : 'bg-zinc-950 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-black'
-                  }`}
-                >
-                  {applyingRedline === 'BALANCED' 
-                    ? 'Recalculating Risk...' 
-                    : selectedClause?.selected_redline === 'BALANCED' 
-                    ? 'Active Protection (Click to Revert)' 
-                    : (isAdmin ? 'Apply Balanced (Recommended)' : 'Simulate Balanced (Recommended)')}
-                </button>
-              </div>
+                );
+              })()}
 
               {/* Option C: Safe Fallback */}
-              <div className={`p-3.5 rounded-lg border transition-all shadow-sm ${
-                selectedClause?.selected_redline === 'FALLBACK'
-                  ? 'border-2 border-black dark:border-white bg-zinc-100 dark:bg-zinc-900 ring-2 ring-black/10'
-                  : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600'
-              }`}>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-bold text-zinc-950 dark:text-zinc-100 shrink-0">
-                    Option C: Safe Fallback
-                  </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {selectedClause?.selected_redline === 'FALLBACK' && (
-                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">
-                        APPLIED
+              {(() => {
+                const isApplied = selectedClause?.selected_redline === 'FALLBACK';
+                const isRejected = Boolean(selectedClause && rejectedOptionsMap[`${selectedClause.id}:FALLBACK`]);
+                return (
+                  <div className={`p-3.5 rounded-lg border transition-all shadow-sm ${
+                    isApplied
+                      ? 'border-2 border-black dark:border-white bg-zinc-100 dark:bg-zinc-900 ring-2 ring-black/10'
+                      : isRejected
+                      ? 'border-rose-300/70 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/10 opacity-75'
+                      : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:border-zinc-400 dark:hover:border-zinc-600'
+                  }`}>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-xs font-bold text-zinc-950 dark:text-zinc-100 shrink-0">
+                        Option C: Safe Fallback
                       </span>
-                    )}
-                    <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-medium">
-                      {redlineOptions.fallback.acceptance_prob}% Acceptance
-                    </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isApplied && (
+                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">
+                            ACCEPTED
+                          </span>
+                        )}
+                        {!isApplied && isRejected && (
+                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">
+                            REJECTED
+                          </span>
+                        )}
+                        <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-medium">
+                          {redlineOptions.fallback.acceptance_prob}% Acceptance
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-zinc-700 dark:text-zinc-300 leading-relaxed mb-3 font-sans font-normal">
+                      {redlineOptions.fallback.text}
+                    </p>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button
+                        onClick={() => handleApplyRedline('FALLBACK')}
+                        disabled={applyingRedline !== null}
+                        className={`col-span-2 py-1.5 px-2.5 rounded text-xs font-semibold border transition-all flex items-center justify-center gap-1 ${
+                          isApplied
+                            ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold shadow'
+                            : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>
+                          {applyingRedline === 'FALLBACK'
+                            ? 'Saving...'
+                            : isApplied
+                            ? 'Accepted'
+                            : 'Accept'}
+                        </span>
+                      </button>
+                      <button
+                        onClick={() => handleRejectRedline('FALLBACK')}
+                        disabled={applyingRedline !== null}
+                        className={`py-1.5 px-2 rounded text-xs font-semibold border transition-all flex items-center justify-center gap-1 ${
+                          isRejected
+                            ? 'bg-rose-600 text-white border-rose-600 font-bold'
+                            : 'bg-white hover:bg-rose-50 dark:bg-zinc-900 dark:hover:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-900/60'
+                        }`}
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>Reject</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-                <p className="text-[11px] text-zinc-700 dark:text-zinc-300 leading-relaxed mb-3 font-sans font-normal">
-                  {redlineOptions.fallback.text}
-                </p>
-                <button
-                  onClick={() => handleApplyRedline('FALLBACK')}
-                  disabled={applyingRedline !== null}
-                  className={`w-full py-1.5 px-3 rounded text-xs font-semibold border transition-all ${
-                    selectedClause?.selected_redline === 'FALLBACK'
-                      ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold shadow'
-                      : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700'
-                  }`}
-                >
-                  {applyingRedline === 'FALLBACK' 
-                    ? 'Recalculating Risk...' 
-                    : selectedClause?.selected_redline === 'FALLBACK' 
-                    ? 'Applied (Click to Revert)' 
-                    : (isAdmin ? 'Apply Fallback' : 'Simulate Fallback')}
-                </button>
-              </div>
+                );
+              })()}
             </div>
           </div>
 
-          <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 text-[10px] text-zinc-500 text-center font-mono font-medium">
-            {isAdmin
-              ? 'APPLYING REDLINE PERSISTS TO POSTGRESQL & RECALCULATES RISK SCORE'
-              : 'SIMULATION MODE · CHANGES ARE PREVIEWED IN MEMORY'}
+          <div className="pt-3 mt-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2.5">
+            <button
+              onClick={handleExportRedlinedMarkdown}
+              disabled={exportingRedlines}
+              className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
+            >
+              {exportingRedlines ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5" />
+              )}
+              <span>{exportingRedlines ? 'Exporting Redlines...' : 'Export Redlined Contract (.md)'}</span>
+            </button>
+            <div className="text-[10px] text-zinc-500 text-center font-mono font-medium">
+              {isAdmin
+                ? 'ACCEPTING REDLINE PERSISTS & RECALCULATES RISK SCORE'
+                : 'SIMULATION MODE · CHANGES PREVIEWED IN MEMORY'}
+            </div>
           </div>
         </div>
       </div>

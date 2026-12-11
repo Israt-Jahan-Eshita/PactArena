@@ -120,6 +120,33 @@ PactArena implements an internal JSON-RPC MCP server conforming to the 2024-11-0
 * **1-Click Soft Toggle:** Switch member status (`ACTIVE` $\leftrightarrow$ `DISABLED`) without data destruction, recording immutable entries in `AuditDiffLog`.
 * **Evidence Vault Sync:** Pin critical findings into the Evidence Vault; automatically syncs between browser `localStorage` and the `evidence_vault_findings` PostgreSQL table.
 
+### 3.7 Empirical Evaluation & CUAD v1 Benchmark Metrics
+PactArena ships with a reproducible benchmark suite (`python backend/scripts/eval_cuad_benchmark.py`) evaluating the deterministic CUAD risk classifier across **60 labeled commercial contract clauses (13 categories)**, **12 NetworkX circular-deadlock topology graphs**, and the **Regex PII Anonymization Shield**.
+
+* **Overall Clause Classification Accuracy:** **95.0%** (`Macro Precision: 95.6%` · `Macro Recall: 95.0%` · **`Macro F1: 94.8%`** · `Weighted F1: 95.0%`)
+* **Inference Speed:** **0.03 ms / clause** (deterministic, zero LLM hallucination latency)
+* **NetworkX Circular Deadlock Cycle Detection:** **100.0% F1** (`12/12` cyclic & acyclic graphs, `0.0%` condensation crash rate)
+* **Regex PII Anonymization Shield:** **100.0% Recall** (`8/8` emails, IBANs, phone numbers, and SSN/TINs masked prior to LLM ingestion)
+
+| CUAD Risk Category | Precision | Recall | F1-Score | Support |
+|---|---:|---:|---:|---:|
+| Uncapped Liability & Indemnification | 100.0% | 100.0% | **100.0%** | 5 |
+| IP Ownership & License Assignment | 100.0% | 100.0% | **100.0%** | 5 |
+| SLA & Engineering Capacity | 100.0% | 100.0% | **100.0%** | 5 |
+| Unilateral Termination | 100.0% | 100.0% | **100.0%** | 5 |
+| Compliance, Privacy & Security Audit | 100.0% | 100.0% | **100.0%** | 5 |
+| Order of Precedence | 100.0% | 100.0% | **100.0%** | 4 |
+| Operational Commitment (Neutral) | 100.0% | 100.0% | **100.0%** | 4 |
+| Cross-Border Tax & FX Risk | 83.3% | 100.0% | **90.9%** | 5 |
+| UAT & Acceptance Conditioning | 100.0% | 80.0% | **88.9%** | 5 |
+| Payment Terms & Holdback | 100.0% | 80.0% | **88.9%** | 5 |
+| Restrictive Covenants & Non-Compete | 80.0% | 100.0% | **88.9%** | 4 |
+| Scope Creep & Change Control | 80.0% | 100.0% | **88.9%** | 4 |
+| Governing Law & Dispute Venue | 100.0% | 75.0% | **85.7%** | 4 |
+| **Macro Average (All 13 Categories)** | **95.6%** | **95.0%** | **94.8%** | **60** |
+
+> *Honest Error Analysis (3/60 hard semantic-overlap cases):* Ambiguous cross-domain terms such as *"Exclusive Venue"* (overlaps `exclusiv*` restrictive covenant), *"Milestone Fee Remittance"* (overlaps `remittance` FX), and *"Deliverable Review Window"* (overlaps `sprint` scope control) are surfaced transparently by the benchmark script and resolved in the 3-Agent War-Room.
+
 ---
 
 ## 4. Relational Database Schema (Supabase PostgreSQL 17)

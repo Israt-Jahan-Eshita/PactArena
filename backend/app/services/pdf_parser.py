@@ -50,29 +50,29 @@ def classify_cuad_category(title: str, text: str) -> Dict[str, Any]:
     """
     def check_match(target: str) -> Optional[Dict[str, Any]]:
         t = target.lower()
-        if re.search(r'\b(uncapped|indemnif|consequential damages|liquidated damages|liquidated delay penalty|limitation of client liability|liability trap|aggregate liability)\b', t):
+        if re.search(r'\b(uncapped|indemnif\w*|indemnit\w*|consequential damages|liquidated damages|liquidated delay penalty|limitation of client liability|liability trap|aggregate liability|lost profits|punitive)\b', t):
             return {"category": "Uncapped Liability & Indemnification", "rule_code": "CUAD-LIAB-006", "risk_score": 95.0, "risk_level": "CRITICAL"}
         if re.search(r'\b(uat|acceptance testing|acceptance prerequisite|deemed rejection|sign-off|scope revisions)\b', t):
             return {"category": "UAT & Acceptance Conditioning", "rule_code": "CUAD-UAT-004", "risk_score": 90.0, "risk_level": "CRITICAL"}
-        if re.search(r'\b(intellectual property|work made for hire|vest|source code|background tools|copyleft|open-source)\b', t):
+        if re.search(r'\b(intellectual property|work made for hire|vest\w*|source code|background tools|copyleft|open-source|patents|copyrights|trade secrets|proprietary rights)\b', t):
             return {"category": "IP Ownership & License Assignment", "rule_code": "CUAD-IP-003", "risk_score": 88.0, "risk_level": "CRITICAL"}
         if re.search(r'\b(sla|uptime|99\.\d+|mttr|incident response|downtime|service credit|on-call)\b', t):
             return {"category": "SLA & Engineering Capacity", "rule_code": "CUAD-SLA-005", "risk_score": 85.0, "risk_level": "HIGH"}
-        if re.search(r'\b(tax|currency|exchange rate|bdt|usd|fx|wire fee|withholding tax|devaluation)\b', t):
+        if re.search(r'\b(tax|currency|exchange rate|bdt|usd|fx|wire fee|withholding tax|devaluation|repatriat\w*|remittance)\b', t):
             return {"category": "Cross-Border Tax & FX Risk", "rule_code": "CUAD-FX-002", "risk_score": 82.0, "risk_level": "HIGH"}
-        if re.search(r'\b(terminat|convenience|cause|clawback|24 hours|cure period)\b', t):
+        if re.search(r'\b(terminat\w*|convenience|cause|clawback|24 hours|cure period|at will)\b', t):
             return {"category": "Unilateral Termination", "rule_code": "CUAD-TERM-007", "risk_score": 80.0, "risk_level": "HIGH"}
-        if re.search(r'\b(payment|invoice|net-\d+|withhold|milestone|remit|fee|late interest)\b', t):
+        if re.search(r'\b(payment|invoice|net-\d+|withhold|milestone|remit|fee|late interest|disbursement)\b', t):
             return {"category": "Payment Terms & Holdback", "rule_code": "CUAD-PAY-001", "risk_score": 75.0, "risk_level": "HIGH"}
-        if re.search(r'\b(non-compete|non-solicitation|exclusiv|36 months|solicit|employee solicitation)\b', t):
+        if re.search(r'\b(non-compete|non-solicitation|exclusiv\w*|36 months|solicit\w*|employee solicitation)\b', t):
             return {"category": "Restrictive Covenants & Non-Compete", "rule_code": "CUAD-COMP-008", "risk_score": 75.0, "risk_level": "HIGH"}
-        if re.search(r'\b(scope|change directive|engineering hours|sprint|dependency delay|delay absorption)\b', t):
+        if re.search(r'\b(scope|change directive|engineering hours|sprint|dependency delay|delay absorption|variation order)\b', t):
             return {"category": "Scope Creep & Change Control", "rule_code": "CUAD-SCP-010", "risk_score": 70.0, "risk_level": "HIGH"}
         if re.search(r'\b(governing law|arbitration|jurisdiction|venue|waiver of jury|delaware)\b', t):
             return {"category": "Governing Law & Dispute Venue", "rule_code": "CUAD-GOV-009", "risk_score": 65.0, "risk_level": "SAFE"}
-        if re.search(r'\b(precedence|conflict|ambiguity|survival|interpretation)\b', t):
+        if re.search(r'\b(precedence|conflict|ambiguity|survival|interpretation|prevails)\b', t):
             return {"category": "Order of Precedence", "rule_code": "CUAD-ORD-011", "risk_score": 65.0, "risk_level": "SAFE"}
-        if re.search(r'\b(data privacy|privacy|subprocessor|security breach|audit|soc-2)\b', t):
+        if re.search(r'\b(data privacy|privacy|subprocessor|security breach|audit|soc-2|iso\s*27001|aes-256|encrypt\w*)\b', t):
             return {"category": "Compliance, Privacy & Security Audit", "rule_code": "CUAD-SEC-012", "risk_score": 75.0, "risk_level": "HIGH"}
         return None
 

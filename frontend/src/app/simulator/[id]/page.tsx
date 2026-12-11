@@ -112,7 +112,12 @@ export default function SimulatorPage() {
 
       {/* Main Simulator Component Host */}
       <div className="glass-panel rounded-xl p-4 bracket-card border border-zinc-200 dark:border-zinc-700/60 shadow-xl min-h-[75vh]">
-        <FinancialSimulator contractId={contractId} baseParams={extractedParams} />
+        <FinancialSimulator
+          contractId={contractId}
+          baseParams={extractedParams}
+          overallRiskScore={contract.overall_risk_score}
+          clauses={contract.clauses || []}
+        />
       </div>
     </div>
   );

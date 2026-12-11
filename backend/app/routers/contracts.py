@@ -516,10 +516,28 @@ async def analyze_upload_contract(
     extracted_fin = {}
     clause_doc_map: Dict[str, str] = {}
 
+    MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB per PDF
     for f in upload_list:
         if f:
-            content = await f.read()
             fname = f.filename or "Uploaded_Contract.pdf"
+            if not fname.lower().endswith(".pdf"):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Unsupported file type '{fname}'. Only PDF (.pdf) contract documents are accepted."
+                )
+            content = await f.read()
+            if not content or len(content) == 0:
+                raise HTTPException(status_code=400, detail=f"Uploaded file '{fname}' is empty.")
+            if len(content) > MAX_UPLOAD_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"File '{fname}' exceeds the 10 MB upload size limit ({len(content) // (1024 * 1024)} MB provided)."
+                )
+            if not content[:1024].lstrip().startswith(b"%PDF-"):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"File '{fname}' is not a valid PDF document (invalid PDF header signature)."
+                )
             parsed_single = extract_pdf_content(content)
             if parsed_single.get("raw_text"):
                 all_raw_texts.append(f"=== DOCUMENT: {fname} ===\n" + parsed_single["raw_text"])
