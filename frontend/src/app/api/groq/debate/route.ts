@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
       langInstruction = 'CRITICAL: Write all agent statements and redlines in professional legal German (Deutsch).';
     }
 
-    const apiKey = process.env.GROQ_API_KEY || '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';
+    const apiKey = process.env.GROQ_API_KEY || '';
     const safeClauseText = (clauseText || '').slice(0, 2500).trim();
 
     const prompt = `You are the PactArena AI 3-Agent Contract Negotiation War-Room.
