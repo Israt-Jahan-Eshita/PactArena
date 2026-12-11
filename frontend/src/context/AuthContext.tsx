@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { api } from '@/lib/api';
+import { api, clearApiCache } from '@/lib/api';
 
 export interface User {
   id?: string;
@@ -50,15 +50,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const initAuth = async () => {
       const savedToken = localStorage.getItem('pactarena_token');
+      const savedUserRaw = localStorage.getItem('pactarena_user');
 
       if (savedToken) {
         setToken(savedToken);
+
+        // Instant 0ms hydration from cached user profile so pages render immediately without waiting on /api/auth/me
+        if (savedUserRaw) {
+          try {
+            const parsed = JSON.parse(savedUserRaw);
+            setUser(normalizeUserData(parsed));
+            setLoading(false);
+          } catch {
+            // ignore corrupted cache
+          }
+        }
+
+        // Verify JWT silently in background and refresh user details
         try {
           const res = await api.get('/api/auth/me');
-          setUser(normalizeUserData(res.data));
-        } catch (e) {
-          // Invalid or expired JWT — enforce signed-out state
+          const norm = normalizeUserData(res.data);
+          localStorage.setItem('pactarena_user', JSON.stringify(norm));
+          setUser(norm);
+        } catch {
           localStorage.removeItem('pactarena_token');
+          localStorage.removeItem('pactarena_user');
+          clearApiCache();
           setUser(null);
           setToken(null);
         }
@@ -73,6 +90,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const handleUnauthorized = () => {
       localStorage.removeItem('pactarena_token');
+      localStorage.removeItem('pactarena_user');
+      clearApiCache();
       setToken(null);
       setUser(null);
     };
@@ -83,15 +102,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, password: string) => {
     localStorage.removeItem('pactarena_logged_out');
+    clearApiCache();
     const res = await api.post('/api/auth/login', { email, password });
     const data = res.data;
+    const norm = normalizeUserData(data);
     localStorage.setItem('pactarena_token', data.access_token);
+    localStorage.setItem('pactarena_user', JSON.stringify(norm));
     setToken(data.access_token);
-    setUser(normalizeUserData(data));
+    setUser(norm);
   };
 
   const register = async (fullName: string, email: string, password: string, orgType = 'AGENCY') => {
     localStorage.removeItem('pactarena_logged_out');
+    clearApiCache();
     const res = await api.post('/api/auth/register', {
       full_name: fullName,
       email,
@@ -99,23 +122,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       organization_type: orgType,
     });
     const data = res.data;
+    const norm = normalizeUserData(data);
     localStorage.setItem('pactarena_token', data.access_token);
+    localStorage.setItem('pactarena_user', JSON.stringify(norm));
     setToken(data.access_token);
-    setUser(normalizeUserData(data));
+    setUser(norm);
   };
 
   const demoSwitch = async (targetRole: 'USER' | 'SUPER_ADMIN') => {
     localStorage.removeItem('pactarena_logged_out');
+    clearApiCache();
     const res = await api.post('/api/auth/demo-switch', { target_role: targetRole });
     const data = res.data;
+    const norm = normalizeUserData(data);
     localStorage.setItem('pactarena_token', data.access_token);
+    localStorage.setItem('pactarena_user', JSON.stringify(norm));
     setToken(data.access_token);
-    setUser(normalizeUserData(data));
+    setUser(norm);
   };
 
   const logout = () => {
     localStorage.setItem('pactarena_logged_out', 'true');
     localStorage.removeItem('pactarena_token');
+    localStorage.removeItem('pactarena_user');
+    clearApiCache();
     setToken(null);
     setUser(null);
   };

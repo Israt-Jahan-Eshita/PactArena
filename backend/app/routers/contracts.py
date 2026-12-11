@@ -3,7 +3,7 @@ import uuid
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Response, BackgroundTasks
 from fastapi.responses import PlainTextResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models.contract import Contract
@@ -23,9 +23,18 @@ from app.models.user import User
 from app.auth.security import get_current_user, require_current_user, require_admin_user
 from app.routers.mcp import ensure_mcp_logs_seeded
 
+# In-memory guard sets to avoid repeating seed-check SQL round-trips on every GET request
+_DEAL_ROOM_SEEDED_IDS = set()
+_MCP_LOGS_SEEDED_IDS = set()
+
 def ensure_deal_room_seeded(contract_id: str, db: Session):
     """Dynamically seeds Deal-Room members derived from the contract's counterparty & jurisdiction if 0 members exist."""
+    if contract_id in _DEAL_ROOM_SEEDED_IDS:
+        return
     count = db.query(ContractMember).filter(ContractMember.contract_id == contract_id).count()
+    if count > 0:
+        _DEAL_ROOM_SEEDED_IDS.add(contract_id)
+        return
     if count == 0:
         contract = db.query(Contract).filter(Contract.id == contract_id).first()
         cp_name = contract.counterparty_name if contract and contract.counterparty_name else "Enterprise Counterparty"
@@ -75,6 +84,7 @@ def ensure_deal_room_seeded(contract_id: str, db: Session):
         )
         db.add(audit_log)
         db.commit()
+        _DEAL_ROOM_SEEDED_IDS.add(contract_id)
 
 def prewarm_top_clause_debate(
     contract_id: str,
@@ -122,20 +132,34 @@ def list_contracts(
     current_user: User = Depends(require_current_user),
     db: Session = Depends(get_db)
 ):
-    """Lists all analyzed contracts with real NetworkX cycle counts and PostgreSQL rule counts."""
-    contracts = db.query(Contract).order_by(Contract.created_at.desc()).all()
+    """Lists all analyzed contracts with eager-loaded relations (eliminates N+1 SQL round-trips)."""
+    contracts = (
+        db.query(Contract)
+        .options(
+            selectinload(Contract.clauses),
+            selectinload(Contract.graph_edges),
+            selectinload(Contract.obligations),
+            selectinload(Contract.deal_members),
+        )
+        .order_by(Contract.created_at.desc())
+        .all()
+    )
 
     # Pre-aggregate active CUAD rule counts by playbook_type from PostgreSQL
-    active_rules = db.query(PlaybookRule).filter(PlaybookRule.is_active == True).all()
+    active_rules = db.query(PlaybookRule.playbook_type).filter(PlaybookRule.is_active == True).all()
     rules_by_playbook: Dict[str, int] = {}
-    for r in active_rules:
-        pb = (r.playbook_type or "SAAS_VENDOR").upper()
+    for (pb_raw,) in active_rules:
+        pb = (pb_raw or "SAAS_VENDOR").upper()
         rules_by_playbook[pb] = rules_by_playbook.get(pb, 0) + 1
     total_active_rules = len(active_rules)
 
     out = []
     for c in contracts:
-        ensure_deal_room_seeded(c.id, db)
+        if not c.deal_members:
+            ensure_deal_room_seeded(c.id, db)
+            db.refresh(c)
+        else:
+            _DEAL_ROOM_SEEDED_IDS.add(c.id)
         params = json.loads(c.extracted_parameters_json) if c.extracted_parameters_json else {}
         attached_files = params.get("attached_files")
         if attached_files is None:
@@ -342,13 +366,31 @@ def get_contract_details(
     current_user: User = Depends(require_current_user),
     db: Session = Depends(get_db)
 ):
-    """Fetches full contract detail with clauses, debate JSON, graph topology, and simulation params."""
-    contract = db.query(Contract).filter(Contract.id == contract_id).first()
+    """Fetches full contract detail with eager-loaded clauses, edges, obligations, members, and audit logs."""
+    contract = (
+        db.query(Contract)
+        .options(
+            selectinload(Contract.clauses),
+            selectinload(Contract.graph_edges),
+            selectinload(Contract.obligations),
+            selectinload(Contract.deal_members),
+            selectinload(Contract.audit_diff_logs),
+        )
+        .filter(Contract.id == contract_id)
+        .first()
+    )
     if not contract:
         raise HTTPException(status_code=404, detail="Contract not found")
 
-    ensure_deal_room_seeded(contract_id, db)
-    ensure_mcp_logs_seeded(contract_id, db)
+    if not contract.deal_members:
+        ensure_deal_room_seeded(contract_id, db)
+        db.refresh(contract)
+    else:
+        _DEAL_ROOM_SEEDED_IDS.add(contract_id)
+
+    if contract_id not in _MCP_LOGS_SEEDED_IDS:
+        ensure_mcp_logs_seeded(contract_id, db)
+        _MCP_LOGS_SEEDED_IDS.add(contract_id)
 
     params = json.loads(contract.extracted_parameters_json) if contract.extracted_parameters_json else {
         "V": 100000, "r": 0.05/7.0, "t_grace": 0, "L_cap": 0, "W_unpaid": 30000, "P_sla": 10000

@@ -1,6 +1,7 @@
 import time
 from fastapi import FastAPI, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -24,7 +25,8 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# CORS Configuration
+# CORS & GZip Compression (reduces JSON payload sizes by ~75-85%)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

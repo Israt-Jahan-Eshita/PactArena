@@ -108,6 +108,7 @@ export default function FloatingBottomDock({
               <Link
                 key={link.label}
                 href={link.href}
+                prefetch={true}
                 className={`px-3 py-1.5 rounded-full transition-all shrink-0 text-xs ${
                   isActive
                     ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-black font-bold shadow-sm'
