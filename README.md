@@ -1,16 +1,15 @@
 # PactArena AI
 **Autonomous Neuro-Symbolic Contract Topology Graph, Deterministic Financial Exposure Simulator & 3-Agent Negotiation Engine**
 
-```
-Domain & Track: JusticeSphere AI — ContractMind (Challenge #46)
-Target Audience: Software Exporters, Freelance Agencies, Non-Resident Bangladeshi (NRB) Investors & SMEs
-Compliance Standard: Pre-Signature Operational Decision Support System (Non-Law Firm Replacement)
-Live Deployment:
-  - Frontend: https://pactarena-frontend.onrender.com
-  - Backend:  https://pactarena-backend.onrender.com
-  - API Docs: https://pactarena-backend.onrender.com/docs
-Core Stack: Python 3.11 (FastAPI), Supabase PostgreSQL 17, Next.js 15 (Turbopack), Docker, NetworkX, NumPy, SciPy, PyMuPDF, Groq API, Model Context Protocol (MCP) SDK
-```
+**Live Deployment:**
+- **Live Web App (Frontend):** https://pactarena-frontend.onrender.com
+- **Live Backend API:** https://pactarena-backend.onrender.com
+- **Interactive OpenAPI Docs:** https://pactarena-backend.onrender.com/docs
+- **Live CUAD Benchmark Metrics:** https://pactarena-backend.onrender.com/api/admin/benchmark-metrics
+
+> **Target Audience:** Software Exporters, Freelance Agencies, Non-Resident Bangladeshi (NRB) Investors & SMEs  
+> **Compliance Standard:** Pre-Signature Operational Decision Support System (Non-Law Firm Replacement)  
+> **Core Stack:** Python 3.11 (FastAPI), Supabase PostgreSQL 17, Next.js 15 (Turbopack), Docker, NetworkX, NumPy, SciPy, PyMuPDF, Groq API, Model Context Protocol (MCP) SDK
 
 ---
 
