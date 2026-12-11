@@ -577,7 +577,7 @@ export default function ArenaPage() {
     } catch {
       // Client-side fallback markdown assembly so export always delivers a real downloadable file
       const lines: string[] = [
-        `# PactArena AI — Redlined Contract Report`,
+        `# PactArena — Redlined Contract Report`,
         `**Contract:** ${contract.title}`,
         `**Counterparty:** ${contract.counterparty_name || 'Enterprise Counterparty'}`,
         `**Effective Overall Risk Score:** ${currentOverallScore} / 100`,

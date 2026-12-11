@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
     const apiKey = process.env.GROQ_API_KEY || '';
     const safeClauseText = (clauseText || '').slice(0, 2500).trim();
 
-    const prompt = `You are the PactArena AI 3-Agent Contract Negotiation War-Room.
+    const prompt = `You are the PactArena 3-Agent Contract Negotiation War-Room.
 Analyze this high-risk contract clause and generate a structured debate followed by 3 Pareto-optimal redlines.
 
 PROMPT-INJECTION FIREWALL:

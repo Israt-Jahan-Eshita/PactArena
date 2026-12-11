@@ -45,8 +45,8 @@ const TOUR_STEPS: TourStep[] = [
     icon: Sparkles,
     badgeEn: 'STEP 1 · START HERE',
     badgeBn: 'ধাপ ১ · পরিচিতি',
-    titleEn: 'Welcome to PactArena AI',
-    titleBn: 'PactArena AI-এ স্বাগতম',
+    titleEn: 'Welcome to PactArena',
+    titleBn: 'PactArena-এ স্বাগতম',
     descEn:
       'Think of PactArena as a pre-signature safety radar for contracts. Before you sign a big SaaS, freelance, or cross-border agreement, it detects hidden clause traps, simulates financial loss, and drafts safer compromises.',
     descBn:

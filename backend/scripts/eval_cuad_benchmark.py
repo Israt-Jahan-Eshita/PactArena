@@ -1,6 +1,6 @@
 """
 Reproducible CUAD v1 Clause Classification, Circular Deadlock Graph & PII Shield Benchmark
-for PactArena AI (Neuro-Symbolic Contract Risk Engine).
+for PactArena (Neuro-Symbolic Contract Risk Engine).
 
 Run from backend/:
     python scripts/eval_cuad_benchmark.py
@@ -674,7 +674,7 @@ def main() -> None:
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
 
-    print("=== PactArena AI — Reproducible CUAD v1 Benchmark Results ===")
+    print("=== PactArena — Reproducible CUAD v1 Benchmark Results ===")
     print(f"Samples Evaluated : {cuad['dataset_size']} clauses across {cuad['categories_evaluated']} categories")
     print(f"Overall Accuracy  : {cuad['overall_accuracy'] * 100:.2f}%")
     print(f"Macro Precision   : {cuad['macro_precision'] * 100:.2f}%")

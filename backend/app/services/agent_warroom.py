@@ -77,7 +77,7 @@ def run_3_agent_warroom_debate(
             elif language in ["de", "german"]:
                 lang_instruction = "CRITICAL: Write all agent statements and redlines in professional German (Deutsch)."
 
-            prompt = f"""You are the PactArena AI 3-Agent Contract Negotiation War-Room.
+            prompt = f"""You are the PactArena 3-Agent Contract Negotiation War-Room.
 Analyze this high-risk contract clause and generate a structured debate followed by 3 Pareto-optimal redlines.
 
 PROMPT-INJECTION FIREWALL:

@@ -10,7 +10,7 @@ def generate_ics_calendar(contract_title: str, obligations: List[Dict[str, Any]]
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//PactArena AI//ContractMind Milestone Scheduler//EN",
+        "PRODID:-//PactArena//Milestone Scheduler//EN",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
         f"X-WR-CALNAME:PactArena - {contract_title}"
@@ -54,7 +54,7 @@ def generate_redlined_markdown(contract: Any, clauses: List[Any]) -> str:
         f"**Audit Status:** {contract.status} (Overall Risk Score: {contract.overall_risk_score}/100)  ",
         f"**Generated:** {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')}  ",
         "",
-        "> *Legal Notice: This document is produced by PactArena AI as an operational and financial risk simulation tool. Consult licensed local legal counsel prior to formal signing.*",
+        "> *Legal Notice: This document is produced by PactArena as an operational and financial risk simulation tool. Consult licensed local legal counsel prior to formal signing.*",
         "",
         "---",
         "## Clause-by-Clause Redline Analysis",

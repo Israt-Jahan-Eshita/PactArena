@@ -20,7 +20,7 @@ except Exception as _seed_err:
     print(f"Startup seed warning: {_seed_err}")
 
 app = FastAPI(
-    title="PactArena AI API",
+    title="PactArena API",
     description="Autonomous Neuro-Symbolic Contract Topology Graph & 3-Agent Negotiation Engine",
     version="1.0.0",
 )
@@ -103,7 +103,7 @@ def health_check(db: Session = Depends(get_db)):
 
     return {
         "status": "online",
-        "service": "PactArena AI Backend",
+        "service": "PactArena Backend",
         "database": db_status,
         "database_dialect": engine.dialect.name,
         "groq_configured": bool(settings.GROQ_API_KEY),
@@ -113,7 +113,7 @@ def health_check(db: Session = Depends(get_db)):
 @app.api_route("/", methods=["GET", "HEAD"])
 def root():
     return {
-        "message": "Welcome to PactArena AI API",
+        "message": "Welcome to PactArena API",
         "docs_url": "/docs",
         "health_url": "/api/health"
     }
